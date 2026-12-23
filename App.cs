@@ -1,0 +1,410 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+
+[assembly: AssemblyTitle("Codex · Discord Presence")]
+[assembly: AssemblyProduct("Codex Local Presence")]
+[assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
+[assembly: AssemblyVersion("1.2.0.0")]
+
+namespace LocalPresence
+{
+    internal sealed class Panel
+    {
+        internal readonly Window Window;
+        internal T Part<T>(string name) where T : class { return (T)body.FindName(name); }
+        UserControl body;
+        bool english;
+        TextBox input;
+        string T(string ru, string en) { return english ? en : ru; }
+        CheckBox useAsset;
+        CheckBox automatic, resume;
+        readonly Startup startup;
+        readonly Settings settings;
+        readonly bool restoreSharing;
+        Button power;
+        readonly DispatcherTimer timer = new DispatcherTimer();
+        Forms.NotifyIcon tray;
+        Worker worker;
+        int generation;
+        string sharingId;
+        Snapshot latest;
+        bool closing, saved = true, saveAfterAck;
+
+        static Stream Resource(string name)
+        {
+            return typeof(Panel).Assembly.GetManifestResourceStream(name);
+        }
+        static BitmapImage Bitmap(string name)
+        {
+            using (var stream = Resource(name))
+            {
+                BitmapImage image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.StreamSource = stream;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+        }
+        static Brush Paint(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
+        static Visibility ShowIf(bool value) { return value ? Visibility.Visible : Visibility.Collapsed; }
+
+        internal Panel(string id, bool key, bool restore = false, Settings storage = null, Startup startupLink = null)
+        {
+            settings = storage ?? new Settings();
+            startup = startupLink ?? new Startup();
+            restoreSharing = restore && Format.ValidId(id);
+            Window = new Window {
+                Title = "Codex · Discord Presence", WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                ResizeMode = ResizeMode.CanMinimize, SizeToContent = SizeToContent.Height, Background = Paint("#17181D"),
+                MaxHeight = Math.Max(340, SystemParameters.WorkArea.Height - 28),
+                Width = Math.Min(616, SystemParameters.WorkArea.Width - 8), Icon = Bitmap("codex.png")
+            };
+            english = settings.English;
+            LoadBody(id, key, restoreSharing, String.IsNullOrEmpty(id), false);
+            timer.Interval = TimeSpan.FromSeconds(1);
+            timer.Tick += delegate { Clock(); };
+            Window.StateChanged += delegate { if (Window.WindowState == WindowState.Minimized) Window.Hide(); };
+            Window.IsVisibleChanged += delegate
+            {
+                if (closing) return;
+                if (worker != null) worker.Preview(Window.IsVisible);
+                if (Window.IsVisible) { Clock(); timer.Start(); }
+                else timer.Stop();
+            };
+        }
+
+        void LoadBody(string id, bool key, bool autoShare, bool guideVisible, bool iconHelp)
+        {
+            using (var stream = Resource(english ? "Window.en.xaml" : "Window.xaml"))
+                body = (UserControl)XamlReader.Load(stream);
+            Window.Content = body;
+            input = Part<TextBox>("IdInput");
+            useAsset = Part<CheckBox>("UseAsset");
+            automatic = Part<CheckBox>("AutoStart");
+            resume = Part<CheckBox>("Resume");
+            automatic.IsChecked = startup.Enabled;
+            resume.IsChecked = autoShare;
+            automatic.Click += delegate
+            {
+                if (!startup.Set(automatic.IsChecked == true))
+                {
+                    automatic.IsChecked = startup.Enabled;
+                    MessageBox.Show(Window, T("Не удалось изменить ярлык Codex Presence в папке автозагрузки Windows.", "Could not change the Windows startup shortcut. Check whether it points to another copy of Codex Presence."), T("Автозапуск", "Start with Codex"));
+                }
+            };
+            resume.Click += delegate
+            {
+                if (sharingId == null || saveAfterAck) return;
+                saved = settings.Save(sharingId, useAsset.IsChecked == true, resume.IsChecked == true);
+                if (!saved) WarnSettings();
+            };
+            power = Part<Button>("Power");
+            Part<Image>("Logo").Source = Window.Icon;
+            Guide(guideVisible);
+            useAsset.IsChecked = key;
+            input.Text = id;
+            input.TextChanged += delegate { Validate(); };
+            input.GotKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#8C9CFF"); };
+            input.LostKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#4B4D5C"); };
+            Part<Button>("Help").Click += delegate { Guide(Part<Border>("Guide").Visibility != Visibility.Visible); };
+            Part<Button>("IconHelp").Click += delegate
+            {
+                SetIconHelp(Part<StackPanel>("IconGuide").Visibility != Visibility.Visible);
+            };
+            Part<Button>("Portal").Click += delegate
+            {
+                try { Process.Start(new ProcessStartInfo("https://discord.com/developers/applications") { UseShellExecute = true }); }
+                catch (Exception) { MessageBox.Show(Window, T("Открой в браузере https://discord.com/developers/applications", "Open https://discord.com/developers/applications in your browser."), "Discord"); }
+            };
+            Part<Button>("Export").Click += delegate { Export(); };
+            Part<Button>("Minimize").Click += delegate { Window.Hide(); };
+            power.Click += delegate { Toggle(); };
+            SetPublishButton(sharingId != null);
+            SetIconHelp(iconHelp);
+            var language = Part<ComboBox>("LanguageBox");
+            language.SelectionChanged += delegate
+            {
+                if (language.SelectedIndex < 0 || (language.SelectedIndex == 1) == english) return;
+                english = language.SelectedIndex == 1;
+                bool remembered = settings.SaveLanguage(english);
+                LoadBody(input.Text, useAsset.IsChecked == true, resume.IsChecked == true,
+                    Part<Border>("Guide").Visibility == Visibility.Visible,
+                    Part<StackPanel>("IconGuide").Visibility == Visibility.Visible);
+                UpdateTrayLabels();
+                if (latest != null) Display(latest);
+                if (!remembered) Notice(T("Не удалось запомнить язык.", "Could not save your language preference."));
+            };
+            Validate();
+        }
+
+        void SetIconHelp(bool show)
+        {
+            Part<StackPanel>("IconGuide").Visibility = ShowIf(show);
+            Part<Button>("IconHelp").Content = show ? T("Скрыть настройку значка", "Hide icon setup") :
+                T("Если в Discord нет значка", "Missing the Discord icon?");
+        }
+
+        void UpdateTrayLabels()
+        {
+            if (tray == null) return;
+            var items = tray.ContextMenuStrip.Items;
+            items[0].Text = T("Открыть", "Open");
+            items[1].Text = T("Скрыть активность", "Hide activity");
+            items[3].Text = T("Выход", "Exit");
+            tray.Text = "Codex · " + Part<TextBlock>("Status").Text;
+        }
+
+        void Export()
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog {
+                Title = T("Сохранить значок для Discord", "Save Discord artwork"), FileName = "codex_logo.png", Filter = "PNG|*.png",
+                DefaultExt = ".png", AddExtension = true, OverwritePrompt = true
+            };
+            if (dialog.ShowDialog(Window) == true)
+            {
+                try
+                {
+                    using (var source = Resource("codex.png"))
+                    using (var dst = dialog.OpenFile()) source.CopyTo(dst);
+                }
+                catch (Exception) { MessageBox.Show(Window, T("Не удалось записать файл. Попробуй другую папку.", "Could not save the file. Try another folder."), "Codex"); }
+            }
+        }
+
+        void Guide(bool show)
+        {
+            Part<Border>("Guide").Visibility = ShowIf(show);
+            Part<Button>("Help").Content = show ? T("Скрыть инструкцию", "Hide instructions") : T("Где взять ID?", "Where do I find my ID?");
+            if (Window.IsLoaded)
+                Window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(delegate
+                {
+                    var r = SystemParameters.WorkArea;
+                    if (Window.Top >= r.Top && Window.Top <= r.Bottom && Window.Top + Window.ActualHeight > r.Bottom)
+                        Window.Top = Math.Max(r.Top, r.Bottom - Window.ActualHeight - 8);
+                }));
+        }
+        void Validate()
+        {
+            Part<TextBlock>("Placeholder").Visibility = ShowIf(input.Text.Length == 0);
+            power.IsEnabled = sharingId != null || Format.ValidId(input.Text.Trim());
+            if (sharingId == null && saved)
+                Notice(input.Text.Length > 0 && !power.IsEnabled ? T("Нужны только 17–20 цифр Application ID. Не вставляй токен.", "Enter 17–20 digits from the Application ID. Never paste a token.") : null);
+        }
+        void WarnSettings()
+        {
+            string text = T("Не удалось сохранить выбор. При следующем запуске могут примениться прошлые настройки показа.", "Could not save your choice. Previous sharing settings may apply on the next launch.");
+            Notice(text);
+            if (Window.IsVisible) MessageBox.Show(Window, text, T("Настройки Codex Presence", "Codex Presence settings"));
+            else if (tray != null) tray.ShowBalloonTip(5000, "Codex Presence", text, Forms.ToolTipIcon.Warning);
+        }
+        void Status(string label, string color)
+        {
+            Part<TextBlock>("Status").Text = label;
+            Part<System.Windows.Shapes.Ellipse>("Dot").Fill = Paint(color);
+            if (tray != null) tray.Text = "Codex · " + label;
+        }
+        string TranslateError(string message)
+        {
+            if (!english || message == null) return message;
+            switch (message)
+            {
+                case "Откройте Discord на этом компьютере.": return "Open the Discord desktop app on this computer.";
+                case "Соединение с Discord прервано.": return "Disconnected from Discord.";
+                case "Discord не ответил вовремя.": return "Discord did not respond in time.";
+                case "Discord не принял ID приложения.": return "Discord rejected this application ID.";
+                case "Discord отклонил запрос активности.": return "Discord rejected this activity.";
+                case "Некорректный ответ Discord.": return "Unexpected reply from Discord.";
+                case "Discord просит подождать перед повтором.": return "Discord requested a delay. Retrying shortly.";
+                case "Клиент активности закрыт.": return "The presence client is closed.";
+                case "Не найден процесс Codex.": return "Could not find Codex Desktop.";
+                case "Нет доступа к локальному каналу Discord.": return "Access to the local Discord connection was denied.";
+                case "Не удалось прочитать данные Codex. Проверю снова автоматически.": return "Could not read Codex data. Retrying automatically.";
+                default: return "Unable to update Discord activity.";
+            }
+        }
+        void Notice(string text)
+        {
+            Part<TextBlock>("Notice").Text = text;
+            Part<TextBlock>("Notice").Visibility = ShowIf(!String.IsNullOrEmpty(text));
+        }
+        void Clock()
+        {
+            if (latest != null && latest.Started > 0)
+                Part<TextBlock>("Elapsed").Text = Format.Timer(latest.Started, Format.Now);
+        }
+        internal void Display(Snapshot state)
+        {
+            latest = state;
+            bool open = state.Started > 0;
+            Part<StackPanel>("ClockPanel").Visibility = ShowIf(open);
+            Part<Border>("Card").Opacity = state.Ready ? 1 : .68;
+            Part<TextBlock>("Line").Text = !open ? T("Открой Codex на компьютере", "Open Codex Desktop") :
+                (state.Ready ? state.Line : T("Ожидаю данные о модели", "Waiting for model details"));
+            Clock();
+            string hint;
+            if (!open) hint = T("При закрытом Codex активность не отображается.", "Activity stays hidden while Codex is closed.");
+            else if (!state.Ready) hint = T("Отправь сообщение в Codex, чтобы появились данные модели.", "Send a message in Codex to get model details.");
+            else if (state.Info.Week.HasValue)
+            {
+                DateTime t = DateTimeOffset.FromUnixTimeSeconds(state.Info.LimitTime).LocalDateTime;
+                string stamp = t.ToString(t.Date == DateTime.Today ? "HH:mm" : (english ? "MMM d, HH:mm" : "dd.MM HH:mm"), CultureInfo.InvariantCulture);
+                hint = T("Лимит обновлён в ", "Limit updated at ") + stamp + T("     ·     Таймер с запуска Codex", "     ·     Timer since Codex started");
+                if (t.Date != DateTime.Today) hint = T("Данные от ", "Last update ") + stamp + T("     ·     Таймер с запуска Codex", "     ·     Timer since Codex started");
+            }
+            else hint = T("Codex пока не сообщил недельный остаток. Процент временно скрыт.", "Waiting for Codex to report the remaining weekly allowance.");
+            Part<TextBlock>("Source").Text = hint;
+            if (sharingId == null)
+            {
+                Status(T("Предпросмотр", "Preview"), "#AAB3D4");
+                Validate();
+                if (state.Error != null) Notice(TranslateError(state.Error));
+                return;
+            }
+            if (state.Error != null) Status(T("Нет связи", "Disconnected"), "#F8B968");
+            else if (state.Active) Status(T("В Discord", "Sharing"), "#6DD49B");
+            else Status(T("Ожидаю Codex", "Waiting for Codex"), "#F8B968");
+            Notice(TranslateError(state.Error) ?? (saved ? null : T("Не удалось запомнить ID на этом компьютере.", "Could not save the application ID on this computer.")));
+        }
+
+        void SetPublishButton(bool publish)
+        {
+            input.IsReadOnly = publish;
+            useAsset.IsEnabled = !publish;
+            power.Content = publish ? T("Скрыть из Discord", "Hide from Discord") : T("Показывать в Discord", "Show in Discord");
+            power.Background = Paint(publish ? "#A73549" : "#5865F2");
+        }
+
+        void Toggle()
+        {
+            bool publish = sharingId == null;
+            if (publish && !Format.ValidId(input.Text.Trim())) return;
+            sharingId = publish ? input.Text.Trim() : null;
+            saveAfterAck = publish;
+            saved = true;
+            if (publish) Guide(false);
+            SetPublishButton(publish);
+            Status(publish ? T("Подключаюсь", "Connecting") : T("Отключаюсь", "Disconnecting"), "#AAB3D4");
+            Notice(null);
+            generation = worker.Change(sharingId, useAsset.IsChecked == true);
+            if (!publish)
+            {
+                resume.IsChecked = false;
+                saved = settings.DisableResume();
+                if (!saved) WarnSettings();
+            }
+        }
+
+        internal void Restore()
+        {
+            if (closing) return;
+            Window.WindowState = WindowState.Normal;
+            Window.Show();
+            Window.Activate();
+        }
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
+
+        internal void Start()
+        {
+            Window.SourceInitialized += delegate
+            {
+                try
+                {
+                    int on = 1;
+                    DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(Window).Handle, 20, ref on, 4);
+                }
+                catch (DllNotFoundException) { }
+                catch (EntryPointNotFoundException) { }
+            };
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("Open", null, delegate { Restore(); });
+            var hide = menu.Items.Add("Hide activity", null, delegate { if (sharingId != null) Toggle(); });
+            menu.Opening += delegate { hide.Enabled = sharingId != null; };
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add("Exit", null, delegate { Window.Close(); });
+            tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),
+                Text = "Codex Presence", ContextMenuStrip = menu, Visible = true };
+            tray.MouseClick += delegate(object sender, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) Restore(); };
+            UpdateTrayLabels();
+            Window.Closed += delegate
+            {
+                closing = true;
+                timer.Stop();
+                tray.Visible = false;
+                tray.Dispose();
+                menu.Dispose();
+                worker.Dispose();
+                if (!Window.Dispatcher.HasShutdownStarted) Application.Current.Shutdown();
+            };
+            worker = new Worker(delegate(Snapshot state, int v)
+            {
+                if (Window.Dispatcher.HasShutdownStarted) return;
+                Window.Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    if (closing || generation != v) return;
+                    if (state.Active && saveAfterAck)
+                    {
+                        saved = settings.Save(sharingId, useAsset.IsChecked == true, resume.IsChecked == true);
+                        saveAfterAck = false;
+                        if (!saved) WarnSettings();
+                    }
+                    Display(state);
+                }));
+            }, Window.IsVisible);
+            if (restoreSharing) Toggle();
+        }
+    }
+
+    internal static class Program
+    {
+        [STAThread]
+        public static void Main(string[] args)
+        {
+            bool watch = Array.IndexOf(args, Startup.Argument) >= 0;
+            bool silent = watch || Array.IndexOf(args, "--tray") >= 0;
+            bool owner;
+            using (var gate = new Mutex(true, @"Local\CodexLocalPresence.3e029484", out owner))
+            using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\CodexLocalPresence.Open.3e029484"))
+            {
+                if (!owner) { if (!silent) wake.Set(); return; }
+                bool show = !silent;
+                if (watch) show = Startup.WaitForCodex(wake, Desktop.Started, 3000);
+                RunPanel(wake, show);
+                gate.ReleaseMutex();
+            }
+        }
+
+        static void RunPanel(EventWaitHandle wake, bool show)
+        {
+                var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                bool useKey, resume;
+                var settings = new Settings();
+                string id = settings.Load(out useKey, out resume);
+                var panel = new Panel(id, useKey, resume, settings);
+                app.MainWindow = panel.Window;
+                panel.Start();
+                var registered = ThreadPool.RegisterWaitForSingleObject(wake, delegate
+                {
+                    if (!app.Dispatcher.HasShutdownStarted) app.Dispatcher.BeginInvoke(new Action(panel.Restore));
+                }, null, -1, false);
+                if (show) panel.Restore();
+                app.Run();
+                registered.Unregister(null);
+        }
+    }
+}

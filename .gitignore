@@ -1,0 +1,29 @@
+# Build products and local test fixtures
+*.exe
+*.exe.config
+*.pdb
+*.log
+*.tmp
+*.zip
+*.user
+*.lnk
+bin/
+obj/
+.vs/
+fixture-*/
+test-startup-*/
+window-preview.png
+card-preview.png
+SHA256SUMS.txt
+
+# Personal settings and Codex session data
+settings.txt
+language.txt
+.env*
+.codex/
+*.jsonl
+*.sqlite*
+auth.json
+config.toml
+Thumbs.db
+Desktop.ini
