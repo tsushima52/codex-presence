@@ -27,7 +27,19 @@ jobs:
 
       - name: Build and test without external packages
         shell: pwsh
-        run: .\build.ps1 -Tests
+        run: |
+          $report = [Collections.Generic.List[string]]::new()
+          try {
+            .\build.ps1 -Tests | ForEach-Object {
+              $report.Add([string]$_)
+              Write-Output $_
+            }
+          } catch {
+            $diagnostic = ($report | Select-Object -Last 12) -join ' | '
+            $diagnostic = $diagnostic.Replace('%','%25').Replace("`n",'%0A').Replace("`r",'%0D')
+            Write-Output "::error title=Build or test failure::$($_.Exception.Message) | $diagnostic"
+            throw
+          }
 
       - name: Verify the version and create the checksum
         shell: pwsh

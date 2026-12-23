@@ -12,7 +12,9 @@ namespace LocalPresence
     {
         internal const string Argument = "--watch";
         internal const string LinkName = "Codex Presence.lnk";
-        internal const string Description = "Codex Presence · Запуск в трее вместе с Codex";
+        // Keep new shortcut metadata readable on any Windows system code page.
+        internal const string Description = "Codex Presence - Start in the tray with Codex";
+        const string LegacyDescription = "Codex Presence · Запуск в трее вместе с Codex";
         readonly string file, program;
         // After a failed Set, distinguish a conflicting shortcut from a write error.
         internal bool HasConflict { get; private set; }
@@ -53,7 +55,8 @@ namespace LocalPresence
                     return true;
                 }
                 string target = (string)link.TargetPath;
-                return (string)link.Arguments == Argument && (string)link.Description == Description &&
+                string description = (string)link.Description;
+                return (string)link.Arguments == Argument && (description == Description || description == LegacyDescription) &&
                     Path.IsPathRooted(target) &&
                     String.Equals(Path.GetFullPath(target), program, StringComparison.OrdinalIgnoreCase);
             }

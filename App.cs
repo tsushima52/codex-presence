@@ -103,7 +103,11 @@ namespace LocalPresence
                 if (!startup.Set(automatic.IsChecked == true))
                 {
                     automatic.IsChecked = startup.Enabled;
-                    MessageBox.Show(Window, T("Не удалось изменить ярлык Codex Presence в папке автозагрузки Windows.", "Could not change the Windows startup shortcut. Check whether it points to another copy of Codex Presence."), T("Автозапуск", "Start with Codex"));
+                    string message = startup.HasConflict ?
+                        T("В автозагрузке уже есть другой ярлык Codex Presence. Проверь его путь в папке shell:startup.",
+                          "Another Codex Presence shortcut exists. Check its target in the shell:startup folder.") :
+                        T("Не удалось изменить ярлык Codex Presence в папке автозагрузки Windows.", "Could not change the Windows startup shortcut.");
+                    MessageBox.Show(Window, message, T("Автозапуск", "Start with Codex"));
                 }
             };
             resume.Click += delegate
