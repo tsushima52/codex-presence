@@ -270,6 +270,33 @@ internal static class PipeTest
                     c.Clear(); c.Clear();
                 }, 2);
 
+            Test("limits appear and expire independently without exposing resets or changing the session timer",
+                s => {
+                    Hello(s, A); Ready(s);
+                    Ack(s, Activity(s, State));
+                    Ack(s, Activity(s, "GPT-6.3-Astra - Ultra - Standard - 5h 82% · week 80%"));
+                    Ack(s, Activity(s, "GPT-6.3-Astra - Ultra - Standard - 5h 0% · week 80%"));
+                    Ack(s, Activity(s, "GPT-6.3-Astra - Ultra - Standard - 5h 0%"));
+                    Ack(s, Activity(s, "GPT-6.3-Astra - Ultra - Standard"));
+                    Ack(s, Activity(s, null)); ExpectEof(s);
+                },
+                c => {
+                    var reading = new Reading { Model = "GPT-6.3-Astra", Effort = "Ultra", Speed = "Standard",
+                        Week = 80, ResetAt = Start + 50000, FiveHourResetAt = Start + 12345 };
+                    c.Publish(A, Pid, Format.Line(reading), Start, Image);
+                    reading.FiveHours = 82;
+                    c.Publish(A, Pid, Format.Line(reading), Start, Image);
+                    reading.FiveHourResetAt++;
+                    c.Publish(A, Pid, Format.Line(reading), Start, Image);
+                    reading.FiveHours = 0;
+                    c.Publish(A, Pid, Format.Line(reading), Start, Image);
+                    reading.Week = null;
+                    c.Publish(A, Pid, Format.Line(reading), Start, Image);
+                    reading.FiveHours = null;
+                    c.Publish(A, Pid, Format.Line(reading), Start, Image);
+                    c.Clear();
+                });
+
             const string thinking = "🧠 Размышляет";
             const string working = "🛠️ Working";
             const string firstGif = "https://example.invalid/presence/thinking.gif";
@@ -429,7 +456,7 @@ internal static class PipeTest
                 c.Clear();
             }
             Console.WriteLine("PASS  local invalid ID, disconnected clear and absent mock server");
-            Console.WriteLine("PASS  14 isolated mock suites");
+            Console.WriteLine("PASS  15 isolated mock suites");
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex.ToString()); return 1; }

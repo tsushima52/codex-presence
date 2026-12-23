@@ -309,25 +309,48 @@
                   </StackPanel>
                 </Grid>
                 <Grid Margin="0,18,0,0">
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                  <StackPanel x:Name="LimitLabel" Orientation="Horizontal">
-                    <TextBlock Text="{DynamicResource LimitLabel}" Foreground="#E1E6FE" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock x:Name="WeekLeft" Margin="8,0" FontWeight="SemiBold" FontSize="13" Foreground="#B4BCFF"/>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <StackPanel x:Name="FiveHourPanel" Background="Transparent" Visibility="Collapsed">
+                    <Grid x:Name="FiveHourLabel">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <TextBlock Text="{DynamicResource FiveHourLabel}" Foreground="#E1E6FE" FontWeight="SemiBold" FontSize="13"/>
+                      <TextBlock Grid.Column="1" x:Name="FiveHourLeft" Margin="6,0,0,0" FontWeight="SemiBold"
+                                 FontSize="13" Foreground="#8CEAD6" Typography.NumeralAlignment="Tabular"/>
+                    </Grid>
+                    <Border x:Name="FiveHourMeter" Height="6" CornerRadius="3" Margin="0,8,0,1" Background="#404861">
+                      <Border x:Name="FiveHourFill" CornerRadius="3">
+                        <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#2BC4AD"/>
+                            <GradientStop Offset="1" Color="#7CEBD6"/>
+                          </LinearGradientBrush>
+                        </Border.Background>
+                      </Border>
+                    </Border>
                   </StackPanel>
-                  <TextBlock x:Name="Source" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                             Style="{StaticResource Hint}"/>
+                  <StackPanel x:Name="WeekPanel" Background="Transparent" Visibility="Collapsed">
+                    <Grid x:Name="LimitLabel">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <TextBlock Text="{DynamicResource LimitLabel}" Foreground="#E1E6FE" FontWeight="SemiBold" FontSize="13"/>
+                      <TextBlock Grid.Column="1" x:Name="WeekLeft" Margin="6,0,0,0" FontWeight="SemiBold"
+                                 FontSize="13" Foreground="#B4BCFF" Typography.NumeralAlignment="Tabular"/>
+                    </Grid>
+                    <Border x:Name="Meter" Height="6" CornerRadius="3" Margin="0,8,0,1" Background="#404861">
+                      <Border x:Name="MeterFill" CornerRadius="3">
+                        <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#8279FF"/>
+                            <GradientStop Offset="1" Color="#75BCFF"/>
+                          </LinearGradientBrush>
+                        </Border.Background>
+                      </Border>
+                    </Border>
+                  </StackPanel>
+                  <TextBlock x:Name="Source" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Margin="0,1,0,0" Style="{StaticResource Hint}"/>
                 </Grid>
-                <Border x:Name="Meter" Height="6" CornerRadius="3" Margin="0,8,0,1" Background="#404861">
-                  <Border x:Name="MeterFill" CornerRadius="3">
-                    <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
-                    <Border.Background>
-                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Offset="0" Color="#8279FF"/>
-                        <GradientStop Offset="1" Color="#75BCFF"/>
-                      </LinearGradientBrush>
-                    </Border.Background>
-                  </Border>
-                </Border>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource RowGroup}" Margin="0,13,0,0" Padding="16,11">

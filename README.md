@@ -2,9 +2,9 @@
 
 <h1 align="center">Codex Discord Presence</h1>
 
-<p align="center">Show your Codex Desktop model, session timer and remaining weekly allowance in Discord.<br>Turn on animations for 10 activities. Prompts and project names stay private.</p>
+<p align="center"><strong>No Application ID to enter.</strong> The Windows download comes with the Codex icon already set up.</p>
 
-<p align="center"><strong>No Application ID needed.</strong> The Windows download comes with the Codex icon already set up.</p>
+<p align="center">Show your Codex Desktop model, session timer and remaining 5-hour and weekly allowances in Discord.<br>Turn on animations for 10 activities. Prompts and project names stay private.</p>
 
 <p align="center">
   <a href="https://github.com/tsushima52/codex-presence/releases/latest/download/CodexPresence.exe"><img src="docs/images/download-en.svg" width="234" alt="Download CodexPresence.exe for Windows"></a><br>
@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/v1.3.3/quick-start-en.gif" width="510" alt="Click Show in Discord to share your Codex card without entering an Application ID."><br>
-  <sub><a href="docs/images/demo.gif">See the Discord card</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.3">What’s new in 1.3.3</a></sub>
+  <img src="docs/images/v1.3.4/quick-start-en.gif" width="510" alt="Click Show in Discord to share your Codex card without entering an Application ID."><br>
+  <sub><a href="docs/images/demo.gif">See the Discord card</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.4">What’s new in 1.3.4</a></sub>
 </p>
 
 ### Quick setup
@@ -22,7 +22,7 @@
 2. Make sure **Share my activity** is on in Discord’s **Activity Privacy** settings.
 3. Click **Show in Discord**. Look for **Sharing** in the top right of the preview.
 
-No Developer Portal setup required. You can still [use your own Discord app](docs/guide.md#personal-application-id).
+The card shows whichever limits Codex reports, for example `5h 82% · week 68%`. You can still [use your own Discord app](docs/guide.md#personal-application-id).
 
 The green dot shows how many sessions are sharing a Codex card. **Counting starts automatically** after 15 seconds with the notice visible in the active window. Choose **Turn off** there or later in **Settings**. [What the counter sends](docs/guide.md#online-count)
 

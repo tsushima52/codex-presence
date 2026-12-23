@@ -45,7 +45,128 @@ internal static class DataTest
 
     static bool Empty(Reading r)
     {
-        return r.Model == null && r.Effort == null && r.Speed == null && !r.Week.HasValue && r.LimitTime == 0 && r.ResetAt == 0;
+        return r.Model == null && r.Effort == null && r.Speed == null && NoWeek(r) && NoFive(r);
+    }
+
+    static bool NoWeek(Reading r)
+    {
+        return !r.Week.HasValue && r.LimitTime == 0 && r.ResetAt == 0;
+    }
+
+    static bool NoFive(Reading r)
+    {
+        return !r.FiveHours.HasValue && r.FiveHourTime == 0 && r.FiveHourResetAt == 0;
+    }
+
+    static string Window(string minutes, string percent, long resetOffset)
+    {
+        return "{\"window_minutes\":" + minutes + ",\"used_percent\":" + percent +
+            ",\"resets_at\":" + (Now + resetOffset).ToString(CultureInfo.InvariantCulture) + "}";
+    }
+
+    static string Report(long offset, string primary, string secondary)
+    {
+        return Event("event_msg", offset, "\"type\":\"token_count\",\"rate_limits\":{\"limit_id\":\"codex\"" +
+            (primary == null ? "" : ",\"primary\":" + primary) +
+            (secondary == null ? "" : ",\"secondary\":" + secondary) + "}");
+    }
+
+    static void CheckWindows(string root, string main, string fork)
+    {
+        var source = new Telemetry(root);
+        File.WriteAllText(main, Meta(false) +
+            Report(-1200, Window("10080","11.6",60), Window("300","42.5",5400)), Utf8);
+        var r = source.Read(Now);
+        Check(r.Week == 88 && r.LimitTime == Now-1200 && r.ResetAt == Now+60 &&
+              r.FiveHours == 58 && r.FiveHourTime == Now-1200 && r.FiveHourResetAt == Now+5400,
+              "reversed windows, independent reset times and fractional rounding");
+        r = source.Read(Now+60);
+        Check(NoWeek(r) && r.FiveHours == 58, "weekly reset leaves five hours active");
+
+        File.WriteAllText(fork, Meta(true) +
+            Report(-1100, Window("300","100",120), Window("10080","0",8000)), Utf8);
+        r = source.Read(Now);
+        Check(r.Week == 100 && r.FiveHours == 0 && r.FiveHourTime == Now-1100 && r.FiveHourResetAt == Now+120,
+              "zero remaining on the latest desktop session");
+        r = source.Read(Now+120);
+        Check(r.Week == 100 && NoFive(r), "no fallback to an older five-hour window after reset");
+
+        File.AppendAllText(main, Report(-1000, null, Window("300","0",11000)), Utf8);
+        r = source.Read(Now);
+        Check(r.FiveHours == 100 && r.FiveHourTime == Now-1000 && r.LimitTime == Now-1100 &&
+              r.Week == 100, "secondary five-hour report does not erase the week");
+        File.AppendAllText(fork, Report(-1080, Window("10080","50",7200), "null"), Utf8);
+        r = source.Read(Now);
+        Check(r.Week == 50 && r.FiveHours == 100, "late arrival of an older weekly report");
+
+        string five = Window("300","62.9",2500);
+        string week = Window("10080","71",5000);
+        File.AppendAllText(main, Report(-995, five, null).Replace("\"codex\"", "\"other\"") +
+            Report(-990, Window("299","2",30), Window("300.1","3",50)) +
+            Report(-985, Window("\"300\"","5",60), "{}") + Report(-980, "null", "null") +
+            Report(-978, five, null).Replace("token_count", "user_message") +
+            Report(-977, five, null).Replace("event_msg", "response_item") +
+            Report(30, five, week) + Report(-605000, five, week) +
+            "{bad rate_limits}\n", Utf8);
+        r = source.Read(Now);
+        Check(r.Week == 50 && r.FiveHours == 100 && r.FiveHourTime == Now-1000,
+              "ignore wrong IDs, types, timestamps, unsupported durations and unrelated events");
+        File.AppendAllText(fork, Report(-950, "null", week), Utf8);
+        r = source.Read(Now);
+        Check(r.Week == 29 && NoFive(r), "newer weekly-only session suppresses older five-hour data");
+        File.AppendAllText(main, Report(-960, five, null), Utf8);
+        Check(NoFive(source.Read(Now)), "out-of-order short report cannot override newer weekly-only data");
+
+        string mixed = Report(-940, five, week);
+        File.AppendAllText(fork, mixed.Substring(0,mixed.Length-8), Utf8);
+        Check(NoFive(source.Read(Now)), "partial event cannot restore a short limit");
+        File.AppendAllText(fork, mixed.Substring(mixed.Length-8), Utf8);
+        r = source.Read(Now);
+        Check(r.FiveHours == 37 && r.Week == 29 && r.FiveHourTime == Now-940, "complete mixed event restores limits");
+        File.AppendAllText(fork, Report(-930, week, null), Utf8);
+        Check(NoFive(source.Read(Now)), "weekly-only with omitted secondary clears the same session");
+        File.AppendAllText(main, Report(-920, Window("10080","null",7200), five), Utf8);
+        r = source.Read(Now);
+        Check(NoWeek(r) && r.FiveHours == 37, "bad weekly data cannot mask a valid secondary five-hour limit");
+        File.AppendAllText(fork, Report(-910, Window("10080","101",7200), null), Utf8);
+        Check(source.Read(Now).FiveHours == 37, "invalid weekly-only event cannot erase valid short limits");
+        File.AppendAllText(main, Report(-900, Window("300","101",30), week), Utf8);
+        r = source.Read(Now);
+        Check(NoFive(r) && r.Week == 29 && r.LimitTime == Now-900, "valid secondary week survives bad primary");
+
+        long offset = -800;
+        var invalid = new Dictionary<string,string> {
+            { "negative percentage", Window("300","-0.1",500) },
+            { "excess percentage", Window("300","100.1",500) },
+            { "quoted percentage", Window("300","\"75\"",500) },
+            { "null percentage", Window("300","null",500) },
+            { "boolean percentage", Window("300","true",500) },
+            { "missing percentage", "{\"window_minutes\":300,\"resets_at\":" + (Now+400) + "}" },
+            { "missing reset", "{\"window_minutes\":300,\"used_percent\":10}" },
+            { "quoted reset", "{\"window_minutes\":300,\"used_percent\":10,\"resets_at\":\"" + (Now+400) + "\"}" },
+            { "fractional reset", "{\"window_minutes\":300,\"used_percent\":10,\"resets_at\":" + (Now+400) + ".5}" },
+            { "reset before event", Window("300","10",-1200) },
+            { "already expired", Window("300","10",-1) },
+            { "reset beyond five hours plus tolerance", Window("300","10",20000) }
+        };
+        foreach (var bad in invalid)
+        {
+            File.AppendAllText(main, Report(offset++, five, null), Utf8);
+            Check(source.Read(Now).FiveHours == 37, "restore before " + bad.Key);
+            File.AppendAllText(fork, Report(offset++, null, bad.Value), Utf8);
+            r = source.Read(Now);
+            Check(NoFive(r) && r.Week == 29 && r.LimitTime == Now-900, "reject short window with " + bad.Key);
+        }
+        File.Delete(main);
+        File.WriteAllText(fork, Meta(false) + Report(-10, five, null), Utf8);
+        r = source.Read(Now);
+        Check(NoWeek(r) && r.FiveHours == 37 && r.FiveHourTime == Now-10 && r.FiveHourResetAt == Now+2500,
+              "short limit alone on a clean desktop snapshot");
+        File.AppendAllText(fork, Report(-5, Window("60","12",600), week), Utf8);
+        r = source.Read(Now);
+        Check(r.Week == 29 && NoFive(r), "a different window alongside the week must not inherit a previous 5h value");
+        File.Delete(fork);
+        Check(Empty(source.Read(Now)), "removing sessions clears both limits");
     }
 
     static int Live()
@@ -56,9 +177,10 @@ internal static class DataTest
         {
             var elapsed = System.Diagnostics.Stopwatch.StartNew();
             Reading r = source.Read(Now);
-            Console.WriteLine("model={0} effort={1} speed={2} week={3} observedAt={4} reset={5} elapsedMs={6}",
-                r.Model, r.Effort, r.Speed, r.Week, r.LimitTime, r.ResetAt, elapsed.ElapsedMilliseconds);
-            Check(r.Model != null && r.Week.HasValue && r.ResetAt > Now, "live local data");
+            Console.WriteLine("model={0} effort={1} speed={2} week={3} 5h={4} elapsedMs={5}",
+                r.Model, r.Effort, r.Speed, r.Week, r.FiveHours, elapsed.ElapsedMilliseconds);
+            Check(r.Model != null && (NoWeek(r) || (r.Week.HasValue && r.ResetAt > Now)) &&
+                (NoFive(r) || (r.FiveHours.HasValue && r.FiveHourResetAt > Now)), "live local data");
         }
         return failures == 0 ? 0 : 1;
     }
@@ -141,6 +263,7 @@ internal static class DataTest
             Check(r.Model=="GPT-6.2-Luna" && r.Week==88,"large skipped body with bounded head and tail");
             File.Delete(cfg); File.Delete(main); File.Delete(fork);
             Check(Empty(source.Read(Now)),"removal clears data");
+            CheckWindows(root, main, fork);
             Directory.CreateDirectory(oldDay);
             File.WriteAllText(resumed, Meta(false)+Turn(-55,"gpt-6.3-astra","ultra")+Rate(-10,"13",400,false),Utf8);
             Check(new Telemetry(root).Read(Now).Week == 87, "fresh data in an older resumed conversation");

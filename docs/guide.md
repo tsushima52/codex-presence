@@ -6,7 +6,9 @@
 
 **Windows 10/11 x64** · .NET Framework 4.8 · Discord Desktop · Codex Desktop
 
-The official download uses **Shared Codex icon** by default. You can share your card without entering an Application ID. The **Activity** tab previews your card and shows a weekly allowance bar. Discord shows the remaining percentage as `week` when available.
+**No Application ID to enter.** The official download uses **Shared Codex icon** by default. Preview the card on **Activity** before sharing.
+
+The app and your Discord card automatically show the percentage **remaining** for each limit Codex reports. For example, `5h 82% · week 68%` means you have 82% left for the five-hour window (300 minutes) and 68% for the week. Either can appear alone. When both bars are visible, hover over either bar to see when Codex last updated it. Reset times stay off Discord.
 
 <details>
 <summary><strong>First launch · Preview and share your card</strong></summary>
@@ -16,7 +18,7 @@ The official download uses **Shared Codex icon** by default. You can share your 
 3. In Discord, open **User Settings → Activity Privacy**, enable **Share my activity** and [choose your audience](https://support.discord.com/hc/en-us/articles/7931156448919).
 4. On **Activity**, check the preview and click **Show in Discord**. Open your Discord profile to check the card.
 
-<p align="center"><img src="images/v1.3.3/activity-en.png" width="478" alt="Activity with a sample Discord card and weekly allowance bar."></p>
+<p align="center"><img src="images/v1.3.4/activity-en.png" width="478" alt="Activity preview showing the remaining five-hour and weekly allowances."></p>
 
 </details>
 
@@ -36,7 +38,7 @@ Closing Codex removes the card. Reopening it brings the card back if sharing sta
 
 ### Personal Application ID
 
-When you upgrade to **1.3.3**, the shared icon becomes the default and your previous ID stays saved. Sharing resumes automatically only if you already had **Resume sharing** enabled.
+The shared icon has been the default since **1.3.3**. Your previous ID stays saved. Sharing resumes automatically only if you already had **Resume sharing** enabled.
 
 <details>
 <summary><strong>Switch back to your saved ID or use a different app</strong></summary>
@@ -81,7 +83,8 @@ The model and timer stay in place. The app may miss short actions or misclassify
 
 - **No card?** Check activity sharing, server visibility and Invisible status. If using a personal ID, check it in **Settings**. The app uses the first available Discord client. Codex CLI alone won't trigger the card.
 - **No icon in a voice channel?** Discord decides when to show activity icons and respects visibility settings. For your own application, set **General Information → App Icon** in the Developer Portal. The `codex_logo` asset changes only the image on the profile card.
-- **Wrong model or missing percentage?** Send a message in the intended chat. Switching tabs alone isn't enough. `week` shows the remaining allowance. Missing or expired reports stay hidden. After switching accounts, wait for a fresh report.
+- **Wrong model?** Send a message in the intended chat. Switching tabs alone isn't enough.
+- **Missing percentage?** Each limit stays hidden while its data is missing or expired. A confirmed `0%` stays visible. After switching accounts, wait for a fresh report.
 - **Still image?** Discord may pause GIFs while labels keep updating.
 
 <details>
@@ -96,7 +99,7 @@ The model and timer stay in place. The app may miss short actions or misclassify
 
 ## Privacy
 
-Your audience can see the model, remaining allowance and optional action label. Messages, commands, output, project names, paths and branches stay off the card.
+Your audience can see the model, the remaining percentages for available limits and the optional action label. Messages, commands, output, project names, paths and branches stay off the card.
 
 <details>
 <summary><strong>What the app reads, shares and saves · Uninstall</strong></summary>

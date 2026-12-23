@@ -47,6 +47,7 @@ namespace LocalPresence
             r["JoinCount"] = T("Участвовать в счётчике онлайн", "Join the online count");
             r["CountTip"] = T("При показе в Discord раз в 30 секунд отправляется временный ID сеанса. Все видят только сумму. Cloudflare видит IP.",
                 "A temporary session ID is sent every 30 seconds while sharing. Everyone sees only the total. Cloudflare sees your IP.");
+            r["FiveHourLabel"] = T("Остаток на 5 часов", "5-hour allowance left");
             r["LimitLabel"] = T("Остаток на неделю", "Weekly allowance left");
             r["CountOn"] = T("Оставить включённым", "Keep on");
             r["CountOff"] = T("Отключить", "Turn off");

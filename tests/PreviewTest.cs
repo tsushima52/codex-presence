@@ -78,6 +78,57 @@ internal static class PreviewTest
         using (var dst = new FileStream(file, FileMode.Create)) encoder.Save(dst);
     }
 
+    static void CheckAllowances(LocalPresence.Panel view)
+    {
+        var weekBar = view.Part<Border>("Meter");
+        var fiveBar = view.Part<Border>("FiveHourMeter");
+        var weekText = view.Part<TextBlock>("WeekLeft");
+        var fiveText = view.Part<TextBlock>("FiveHourLeft");
+        var source = view.Part<TextBlock>("Source");
+        var week = view.Part<StackPanel>("WeekPanel");
+        var five = view.Part<StackPanel>("FiveHourPanel");
+        var info = new Reading { Model = "GPT-6", Week = 68, LimitTime = Format.Now - 600,
+                                 FiveHours = 82, FiveHourTime = Format.Now - 30 };
+        var state = new Snapshot { Started = Format.Now - 900, Info = info };
+        foreach (int lang in new[] { 0, 1 })
+        {
+            view.Part<ComboBox>("LanguageBox").SelectedIndex = lang;
+            info.FiveHours = 82;
+            info.Week = 68;
+            state.Line = Format.Line(info);
+            view.Display(state);
+            double height = Layout(view).ActualHeight;
+            Check(state.Line == "GPT-6 - 5h 82% · week 68%" && (string)view.Part<TextBlock>("Line").ToolTip == state.Line,
+                  "Dual Discord state");
+            Check(weekText.Text == "68%" && fiveText.Text == "82%" && source.Visibility == Visibility.Collapsed &&
+                  weekBar.ActualWidth > 150 && Math.Abs(weekBar.ActualWidth - fiveBar.ActualWidth) < 1 &&
+                  (string)week.ToolTip != (string)five.ToolTip, "Separate times and equal bars");
+            Check(((ScaleTransform)view.Part<Border>("FiveHourFill").RenderTransform).ScaleX == .82 &&
+                  ((ScaleTransform)view.Part<Border>("MeterFill").RenderTransform).ScaleX == .68, "Correct meter values");
+            info.FiveHours = 0;
+            info.Week = null;
+            state.Line = Format.Line(info);
+            view.Display(state);
+            Check(Layout(view).ActualHeight == height && fiveText.Text == "0%" && weekText.Text == "" &&
+                  weekBar.Visibility == Visibility.Collapsed && fiveBar.ActualWidth > 350 &&
+                  ((ScaleTransform)view.Part<Border>("FiveHourFill").RenderTransform).ScaleX == 0 &&
+                  source.Text == (string)five.ToolTip && state.Line == "GPT-6 - 5h 0%", "Only five hours, including zero");
+            info.FiveHours = null;
+            info.Week = 100;
+            state.Line = Format.Line(info);
+            view.Display(state);
+            Check(Layout(view).ActualHeight == height && fiveBar.Visibility == Visibility.Collapsed &&
+                  fiveText.Text == "" && weekBar.ActualWidth > 350 && weekText.Text == "100%" &&
+                  source.Text == (string)week.ToolTip && state.Line == "GPT-6 - week 100%", "Original weekly-only layout");
+            info.Week = null;
+            state.Line = Format.Line(info);
+            view.Display(state);
+            Check(week.Visibility == Visibility.Collapsed && five.Visibility == Visibility.Collapsed &&
+                  source.Visibility == Visibility.Visible && state.Line == "GPT-6", "Unknown limits must stay hidden");
+        }
+        Console.WriteLine("Allowance transitions and EN/RU layouts OK");
+    }
+
     static void CheckSharedIcon(string folder)
     {
         const string packaged = "1111111111111111111";
@@ -283,6 +334,7 @@ internal static class PreviewTest
                     Console.WriteLine("Background preview, no Discord connection: " + read.Line);
                 }
             }
+            if (!live) CheckAllowances(view);
             sample.Week = null;
             Check(!Format.Line(sample).Contains("week"),"Missing week must be hidden");
             view.Display(new Snapshot());

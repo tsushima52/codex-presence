@@ -14,6 +14,8 @@ namespace LocalPresence
         internal string Model, Effort, Speed;
         internal int? Week;
         internal long LimitTime, ResetAt;
+        internal int? FiveHours;
+        internal long FiveHourTime, FiveHourResetAt;
         internal ActionKind Action;
         internal long ActionTime;
     }
@@ -22,7 +24,8 @@ namespace LocalPresence
     internal sealed class Telemetry
     {
         const int Head = 256 * 1024, Tail = 1024 * 1024, Budget = 12 * Tail;
-        const long WeekSeconds = 7L * 86400;
+        const int WeekMinutes = 10080, FiveHourMinutes = 300;
+        const long WeekSeconds = WeekMinutes * 60L;
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         static readonly Regex ConfigKey = new Regex(
             @"^\s*(model|model_reasoning_effort|service_tier)\s*=\s*(['""])([a-zA-Z0-9._-]{1,48})\2\s*(?:#.*)?$",
@@ -35,12 +38,23 @@ namespace LocalPresence
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = Head, RecursionLimit = 32 };
         readonly Dictionary<string, Cursor> cache = new Dictionary<string, Cursor>(StringComparer.OrdinalIgnoreCase);
 
+        struct Allowance
+        {
+            public long Ticks, Reset;
+            public int? Remaining;
+
+            public bool Active(long floor, long now)
+            {
+                return Ticks >= floor && Remaining.HasValue && Reset > now;
+            }
+        }
+
         sealed class Cursor
         {
-            public long Created, Size, Modified, Next, TurnTicks, UsageTicks, Reset;
+            public long Created, Size, Modified, Next, TurnTicks;
             public bool Desktop, Main;
             public string Model, Effort, Speed;
-            public int? Remaining;
+            public Allowance Weekly, Five;
             public readonly ActivityTracker Activity = new ActivityTracker();
         }
 
@@ -199,6 +213,20 @@ namespace LocalPresence
             return -1;
         }
 
+        static Allowance ParseAllowance(Dictionary<string, object> window, long ticks, long stamp, int minutes)
+        {
+            // A recognized but invalid window masks an earlier reading of that
+            // duration only. The five-minute clock tolerance matches weekly usage.
+            var value = new Allowance { Ticks = ticks };
+            decimal used = Number(Get(window, "used_percent"));
+            decimal reset = Number(Get(window, "resets_at"));
+            if (used < 0 || used > 100 || reset <= stamp || reset > stamp + minutes * 60L + 300 ||
+                Decimal.Truncate(reset) != reset) return value;
+            value.Reset = (long)reset;
+            value.Remaining = (int)Math.Round(100m - used, MidpointRounding.AwayFromZero);
+            return value;
+        }
+
         void Observe(Cursor c, string line, bool first, long now)
         {
             if (!first)
@@ -239,23 +267,28 @@ namespace LocalPresence
                 c.Effort = Effort(Get(p, "effort") as string);
                 c.Speed = Speed(Get(p, "service_tier") as string);
             }
-            if (type != "event_msg" || Get(p, "type") as string != "token_count" || ticks < c.UsageTicks) return;
+            if (type != "event_msg" || Get(p, "type") as string != "token_count") return;
             var limits = Get(p, "rate_limits") as Dictionary<string, object>;
             if (Get(limits, "limit_id") as string != "codex") return;
-            foreach (string slot in new[] { "primary", "secondary" })
+            var weekly = new Allowance();
+            var five = new Allowance();
+            var primary = Get(limits, "primary");
+            var secondary = Get(limits, "secondary");
+            foreach (var slot in new[] { primary, secondary })
             {
-                var window = Get(limits, slot) as Dictionary<string, object>;
-                if (Number(Get(window, "window_minutes")) != 10080) continue;
-                c.UsageTicks = ticks;
-                c.Remaining = null;
-                decimal used = Number(Get(window, "used_percent"));
-                decimal reset = Number(Get(window, "resets_at"));
-                if (used < 0 || used > 100 || reset <= stamp || reset > stamp + WeekSeconds + 300 ||
-                    Decimal.Truncate(reset) != reset) return;
-                c.Reset = (long)reset;
-                c.Remaining = (int)Math.Round(100m - used, MidpointRounding.AwayFromZero);
-                return;
+                var window = slot as Dictionary<string, object>;
+                decimal minutes = Number(Get(window, "window_minutes"));
+                if (minutes == WeekMinutes && weekly.Ticks == 0)
+                    weekly = ParseAllowance(window, ticks, stamp, WeekMinutes);
+                else if (minutes == FiveHourMinutes && five.Ticks == 0)
+                    five = ParseAllowance(window, ticks, stamp, FiveHourMinutes);
             }
+            if (weekly.Ticks != 0 && ticks >= c.Weekly.Ticks) c.Weekly = weekly;
+            if (five.Ticks != 0 && ticks >= c.Five.Ticks) c.Five = five;
+            // A weekly-only account must not inherit a five-hour percentage
+            // from an older session. A five-hour-only event leaves the week alone.
+            if (weekly.Remaining.HasValue && five.Ticks == 0 && ticks > c.Five.Ticks)
+                c.Five = new Allowance { Ticks = ticks };
         }
 
         // Read a bounded region. A partial trailing record is retried when the file grows.
@@ -365,13 +398,28 @@ namespace LocalPresence
                     result.ActionTime = (recent.Activity.Last - Epoch.Ticks) / TimeSpan.TicksPerSecond;
                 }
             }
-            Cursor usage = cache.Values.Where(c => c.Desktop && c.UsageTicks >= floor)
-                                       .OrderByDescending(c => c.UsageTicks).FirstOrDefault();
-            if (usage != null && usage.Remaining.HasValue && usage.Reset > nowUnix)
+            // Choose the latest observations before testing expiry. Filtering
+            // first could resurrect an older window with a later reset time.
+            var weekly = new Allowance();
+            var five = new Allowance();
+            foreach (var c in cache.Values)
             {
-                result.Week = usage.Remaining;
-                result.LimitTime = (usage.UsageTicks - Epoch.Ticks) / TimeSpan.TicksPerSecond;
-                result.ResetAt = usage.Reset;
+                if (!c.Desktop) continue;
+                if (c.Weekly.Ticks > weekly.Ticks) weekly = c.Weekly;
+                if (c.Five.Ticks > five.Ticks ||
+                    (c.Five.Ticks == five.Ticks && c.Five.Remaining.HasValue)) five = c.Five;
+            }
+            if (weekly.Active(floor, nowUnix))
+            {
+                result.Week = weekly.Remaining;
+                result.LimitTime = (weekly.Ticks - Epoch.Ticks) / TimeSpan.TicksPerSecond;
+                result.ResetAt = weekly.Reset;
+            }
+            if (five.Active(floor, nowUnix))
+            {
+                result.FiveHours = five.Remaining;
+                result.FiveHourTime = (five.Ticks - Epoch.Ticks) / TimeSpan.TicksPerSecond;
+                result.FiveHourResetAt = five.Reset;
             }
             return result;
         }

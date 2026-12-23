@@ -101,7 +101,10 @@ namespace LocalPresence
             var parts = new List<string> { info.Model };
             if (info.Effort != null) parts.Add(info.Effort);
             if (info.Speed != null) parts.Add(info.Speed);
-            if (info.Week.HasValue) parts.Add("week " + info.Week.Value.ToString(CultureInfo.InvariantCulture) + "%");
+            var limits = new List<string>(2);
+            if (info.FiveHours.HasValue) limits.Add("5h " + info.FiveHours.Value.ToString(CultureInfo.InvariantCulture) + "%");
+            if (info.Week.HasValue) limits.Add("week " + info.Week.Value.ToString(CultureInfo.InvariantCulture) + "%");
+            if (limits.Count != 0) parts.Add(String.Join(" · ", limits));
             return String.Join(" - ", parts);
         }
         internal static string Timer(long start, long now)

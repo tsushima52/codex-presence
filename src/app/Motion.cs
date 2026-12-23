@@ -91,17 +91,57 @@ namespace LocalPresence
             return result;
         }
 
-        void ShowLimit(int? week)
+        string UpdatedAt(long seconds)
         {
-            var meter = Part<Border>("Meter");
-            var scale = (ScaleTransform)Part<Border>("MeterFill").RenderTransform;
-            var text = Part<TextBlock>("WeekLeft");
-            var label = week.HasValue ? week.Value.ToString(CultureInfo.InvariantCulture) + "%" : "";
-            meter.Visibility = Part<StackPanel>("LimitLabel").Visibility = ShowIf(week.HasValue);
+            if (seconds <= 0) return "";
+            DateTime t = DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime;
+            string stamp = t.ToString(t.Date == DateTime.Today ? "HH:mm" : (english ? "MMM d, HH:mm" : "dd.MM HH:mm"),
+                                      CultureInfo.InvariantCulture);
+            return T("Обновлено в ", "Updated at ") + stamp;
+        }
+
+        void ShowLimits(Snapshot state)
+        {
+            Reading info = state != null && state.Ready ? state.Info : null;
+            int? week = info == null ? null : info.Week;
+            int? five = info == null ? null : info.FiveHours;
+            bool both = five.HasValue && week.HasValue;
+            string weekTime = week.HasValue ? UpdatedAt(info.LimitTime) : "";
+            string fiveTime = five.HasValue ? UpdatedAt(info.FiveHourTime) : "";
+            // A single bar fills the row. When two values are available, keep
+            // each observation time on its own bar instead of mixing reports.
+            var weekly = Part<StackPanel>("WeekPanel");
+            var shortTerm = Part<StackPanel>("FiveHourPanel");
+            Grid.SetColumn(weekly, both ? 1 : 0);
+            Grid.SetColumnSpan(weekly, both ? 1 : 2);
+            Grid.SetColumnSpan(shortTerm, both ? 1 : 2);
+            weekly.Margin = new Thickness(both ? 10 : 0, 0, 0, 0);
+            shortTerm.Margin = new Thickness(0, 0, both ? 10 : 0, 0);
+            weekly.ToolTip = week.HasValue ? weekTime : null;
+            shortTerm.ToolTip = five.HasValue ? fiveTime : null;
+            SetMeter(weekly, "Meter", "MeterFill", "WeekLeft", week, both);
+            SetMeter(shortTerm, "FiveHourMeter", "FiveHourFill", "FiveHourLeft", five, both);
+
+            var source = Part<TextBlock>("Source");
+            source.Visibility = ShowIf(!both);
+            if (state == null || both) source.Text = "";
+            else if (state.Started <= 0) source.Text = T("Активность скрыта", "Activity hidden");
+            else if (!state.Ready) source.Text = T("Отправь сообщение в Codex", "Send a message in Codex");
+            else if (five.HasValue || week.HasValue) source.Text = five.HasValue ? fiveTime : weekTime;
+            else source.Text = T("Жду данные о лимите", "Waiting for limit data");
+        }
+
+        void SetMeter(StackPanel panel, string meterName, string fillName, string textName, int? remaining, bool both)
+        {
+            panel.Visibility = Part<Border>(meterName).Visibility = ShowIf(remaining.HasValue);
+            var text = Part<TextBlock>(textName);
+            text.HorizontalAlignment = both ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            string label = remaining.HasValue ? remaining.Value.ToString(CultureInfo.InvariantCulture) + "%" : "";
             if (text.Text == label) return;
             text.Text = label;
-            Ease(scale, ScaleTransform.ScaleXProperty, scale.ScaleX, Math.Min(1, Math.Max(0, week.GetValueOrDefault() / 100.0)),
-                Motion && !settingsOpen ? 400 : 0);
+            var scale = (ScaleTransform)Part<Border>(fillName).RenderTransform;
+            Ease(scale, ScaleTransform.ScaleXProperty, scale.ScaleX, Math.Min(1, Math.Max(0, remaining.GetValueOrDefault() / 100.0)),
+                Motion && !settingsOpen && remaining.HasValue ? 400 : 0);
         }
     }
 }

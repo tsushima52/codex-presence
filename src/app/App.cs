@@ -16,7 +16,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.3.3.0")]
+[assembly: AssemblyVersion("1.3.4.0")]
 
 namespace LocalPresence
 {
@@ -193,7 +193,7 @@ namespace LocalPresence
             else Status(T("Подключаюсь", "Connecting"), "#AAB3D4");
             Part<TextBlock>("Line").Text = T("Проверяю данные Codex…", "Checking Codex…");
             Part<StackPanel>("ClockPanel").Visibility = Visibility.Collapsed;
-            ShowLimit(null);
+            ShowLimits(null);
         }
 
         void ShowPage(bool preferences)
@@ -307,19 +307,8 @@ namespace LocalPresence
             Part<TextBlock>("Line").Text = !open ? T("Открой Codex на компьютере", "Open Codex Desktop") :
                 (state.Ready ? ModelDetails(state) : T("Ожидаю данные о модели", "Waiting for model details"));
             Part<TextBlock>("Line").ToolTip = state.Ready ? state.Line : null;
-            ShowLimit(state.Ready ? state.Info.Week : null);
+            ShowLimits(state);
             Clock();
-            string hint;
-            if (!open) hint = T("Активность скрыта", "Activity hidden");
-            else if (!state.Ready) hint = T("Отправь сообщение в Codex", "Send a message in Codex");
-            else if (state.Info.Week.HasValue)
-            {
-                DateTime t = DateTimeOffset.FromUnixTimeSeconds(state.Info.LimitTime).LocalDateTime;
-                string stamp = t.ToString(t.Date == DateTime.Today ? "HH:mm" : (english ? "MMM d, HH:mm" : "dd.MM HH:mm"), CultureInfo.InvariantCulture);
-                hint = T("Обновлено в ", "Updated at ") + stamp;
-            }
-            else hint = T("Жду данные о лимите", "Waiting for limit data");
-            Part<TextBlock>("Source").Text = hint;
             if (sharingId == null)
             {
                 Status(T("Предпросмотр", "Preview"), "#BCB9FF");
