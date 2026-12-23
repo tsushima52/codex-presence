@@ -1,27 +1,29 @@
 ## English
 
-**Codex Discord Presence 1.3.3** uses a shared Codex icon by default. Open Codex Desktop and Discord Desktop, enable **Share my activity** in Discord, check the preview and click **Show in Discord**. No ID to enter.
+**No Application ID needed.** The Windows download comes with the Codex icon already set up. You can skip the Discord Developer Portal and the icon upload.
 
-- **Upgrading?** Your personal ID stays saved. Only sessions with **Resume sharing** already enabled resume automatically.
-- **Prefer your own icon?** Hide the card, turn off **Settings → Shared Codex icon**, check your ID and share again. Hiding turns off **Resume sharing**, so re-enable it if needed. [Setup guide](https://github.com/tsushima52/codex-presence/blob/v1.3.3/docs/guide.md#personal-application-id)
+1. Open **Codex Desktop**, **Discord Desktop** and `CodexPresence.exe`.
+2. Make sure **Share my activity** is on in Discord.
+3. Click **Show in Discord**. The preview changes to **Sharing**.
 
-Voice channel icons depend on Discord and your visibility settings.
+**Upgrading?** Your personal ID stays saved. Sharing resumes automatically only if you already enabled **Resume sharing**. [Switch back to your own Discord app](https://github.com/tsushima52/codex-presence/blob/v1.3.3/docs/guide.md#personal-application-id)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/tsushima52/codex-presence/4397a8c9c87e6c00db95ec2f85392c2ec6864794/docs/images/v1.3.3/interface-en.gif" width="478" alt="Codex Discord Presence 1.3.3 in English with the shared icon setting.">
+  <img src="https://raw.githubusercontent.com/tsushima52/codex-presence/1b4534740f14725b4946c06b8d29c68a5d08f2a3/docs/images/v1.3.3/quick-start-en.gif" width="510" alt="Start sharing your Codex card without entering an Application ID.">
 </p>
 
 ## Русский
 
-В **Codex Discord Presence 1.3.3** по умолчанию включён общий значок Codex. Открой Codex Desktop и Discord Desktop, включи в Discord **«Поделиться моей активностью»**, проверь карточку и нажми **«Показывать в Discord»**. Вводить ID не нужно.
+**Вводить Application ID больше не нужно.** В версии для Windows значок Codex уже настроен. Создавать приложение в Discord Developer Portal и загружать картинку не требуется.
 
-- **После обновления** твой прежний ID сохранится. Автоматический показ продолжится только у тех, кто уже включил **«Возобновлять показ»**.
-- **Хочешь вернуть свой значок?** Скрой карточку, в **«Настройках»** выключи **«Общий значок Codex»**, проверь ID и снова включи показ. Если нужен автопоказ, заново включи **«Возобновлять показ»**. [Инструкция](https://github.com/tsushima52/codex-presence/blob/v1.3.3/docs/guide.ru.md#свой-application-id)
+1. На компьютере открой **Codex Desktop**, **Discord** и `CodexPresence.exe`.
+2. Проверь, что в настройках Discord включено **«Поделиться моей активностью»**.
+3. Нажми **«Показывать в Discord»**. На карточке появится статус **«В Discord»**.
 
-Видимость значка в голосовом канале зависит от Discord и настроек приватности.
+**После обновления** твой прежний ID сохранится. Автопоказ продолжит работать, если раньше была включена настройка **«Возобновлять показ»**. [Как вернуть своё приложение Discord](https://github.com/tsushima52/codex-presence/blob/v1.3.3/docs/guide.ru.md#свой-application-id)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/tsushima52/codex-presence/4397a8c9c87e6c00db95ec2f85392c2ec6864794/docs/images/v1.3.3/interface-ru.gif" width="478" alt="Codex Discord Presence 1.3.3 на русском с настройкой общего значка.">
+  <img src="https://raw.githubusercontent.com/tsushima52/codex-presence/1b4534740f14725b4946c06b8d29c68a5d08f2a3/docs/images/v1.3.3/quick-start-ru.gif" width="510" alt="Запуск показа карточки Codex без ввода Application ID.">
 </p>
 
 ---
