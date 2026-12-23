@@ -9,13 +9,15 @@ using LocalPresence;
 
 #if FEED_TEST_ONLY
 [assembly: AssemblyProduct("Codex Local Presence")]
-[assembly: AssemblyVersion("1.2.3.0")]
+[assembly: AssemblyVersion("1.2.4.0")]
 #endif
 
 // All responses and file contents come from fixtures or this test assembly.
 internal static class FeedTest
 {
-    const string Base = "https://github.com/tsushima52/codex-presence/releases/";
+    const string Before = "tsushima52/codex-presence", After = "tsushima52/codex-discord-presence";
+    const string Base = "https://github.com/" + Before + "/releases/";
+    const string Renamed = "https://github.com/" + After + "/releases/";
     const string Bot = "{\"login\":\"github-actions[bot]\",\"id\":41898282}";
     const string Commit = "abcdef0123456789abcdef0123456789abcdef01";
     static int checks;
@@ -64,7 +66,17 @@ internal static class FeedTest
         var release = UpdateFeed.Parse(data, old);
         Check(release.Version == new Version(1, 2, 3, 0) && release.Tag == "v1.2.3" &&
             release.Size == bytes.Length && release.Digest == Hash(bytes) && release.FromActions &&
-            release.Commit == Commit, "stable metadata");
+            release.Commit == Commit && release.Repo == Before, "stable metadata before rename");
+        var moved = UpdateFeed.Parse(data.Replace(Base, Renamed), old);
+        Check(moved.Repo == After && moved.Digest == release.Digest &&
+              moved.Version == release.Version && moved.FromActions, "same release after rename");
+        foreach (string unexpected in new[] { "other/codex-discord-presence", "tsushima52/codex-presence-copy",
+            "tsushima52/Codex-Presence", After + "/../codex-presence", After + "%2fother", "tsushima52x/codex-presence" })
+        {
+            Check(!UpdateFeed.AllowedRepo(unexpected), "repository allowlist");
+            Reject<InvalidDataException>(() => UpdateFeed.Parse(data.Replace(Before, unexpected), old), "wrong owner or repo");
+            Check(!UpdateFeed.AllowedApiPath("/repos/" + unexpected + "/actions/runs"), "wrong repository for workflow");
+        }
         Check(UpdateFeed.Parse(data, new Version(1, 2, 3)) == null &&
               UpdateFeed.Parse(data, new Version(1, 2, 3, 0)) == null &&
               UpdateFeed.Parse(data, new Version(2, 0, 0, 0)) == null, "skip current and older");
@@ -77,6 +89,12 @@ internal static class FeedTest
             data.Replace("\"draft\":false,", ""), data.Replace("\"prerelease\":false", "\"prerelease\":\"false\""),
             data.Replace("\"prerelease\":false", "\"prerelease\":true"),
             data.Replace(Base + "tag/", "https://github.com/other/project/releases/tag/"),
+            data.Replace(Base + "tag/", Renamed + "tag/"),
+            data.Replace(Base + "download/v1.2.3/SHA256SUMS.txt", Renamed + "download/v1.2.3/SHA256SUMS.txt"),
+            data.Replace(Base + "download/v1.2.3/CodexPresence.exe", Renamed + "download/v1.2.3/CodexPresence.exe"),
+            data.Replace(Base, "https://github.com.example.org/" + After + "/releases/"),
+            data.Replace(Base, "http://github.com/" + After + "/releases/"),
+            data.Replace("\"assets\":[", "\"assets\":[{},"),
             data.Replace(Base + "download/", Base + "download/other/"),
             data.Replace("download/v1.2.3/", "download/v1.2.2/"),
             data.Replace("\"uploaded\"", "\"pending\""), data.Replace("\"size\":3,", "\"size\":\"3\","),
@@ -107,8 +125,17 @@ internal static class FeedTest
     static void Policy()
     {
         const string api = "/repos/tsushima52/codex-presence/actions/";
-        Check(UpdateFeed.AllowedApiPath(api + "workflows/release.yml/runs?head_sha=" + Commit + "&branch=main&status=success&per_page=10")
-            && UpdateFeed.AllowedApiPath(api + "runs/123/attempts/1/jobs?per_page=20"), "workflow endpoints");
+        const string latest = "/repositories/1508189720/releases/latest";
+        Check(UpdateFeed.AllowedApiPath(latest) && !UpdateFeed.AllowedApiPath(latest.Replace("1508189720", "999999"))
+            && !UpdateFeed.AllowedApiPath(latest + "?redirect=yes") && !UpdateFeed.AllowedApiPath(latest + "/"),
+            "latest release has one exact immutable endpoint");
+        foreach (string repo in new[] { Before, After })
+        {
+            string path = "/repos/" + repo + "/actions/";
+            Check(UpdateFeed.AllowedApiPath(path + "workflows/release.yml/runs?head_sha=" + Commit + "&branch=main&status=success&per_page=10")
+                && UpdateFeed.AllowedApiPath(path + "runs/123/attempts/1/jobs?per_page=20"), "workflow endpoints");
+            Check(!UpdateFeed.AllowedApiPath("/repos/" + repo + "/releases/latest"), "latest cannot use a mutable slug");
+        }
         foreach (string path in new[] { "https://example.org", "/repos/other/project/actions/runs", api + "../releases",
             api + "runs/../jobs", api + "runs/%2f", api + "runs?query=@evil", api + "runs#fragment", api + "runs\\jobs" })
             Check(!UpdateFeed.AllowedApiPath(path), "invalid API path");
@@ -118,17 +145,25 @@ internal static class FeedTest
         foreach (string address in new[] { "http://" + host + file, "https://localhost" + file,
             "https://" + host + ".example.org" + file, "https://username@" + host + file,
             "https://" + host + file.Replace("1508189720", "999999"),
+            "https://" + host + "/other/.." + file, "https://" + host + file.Replace("1508189720", "123/../1508189720"),
             "https://" + host + ":8080" + file, "https://" + host + "/other/path", "https://" + host + file + "#wrong" })
             Check(!UpdateFeed.AllowedRedirect(new Uri(address)), "invalid CDN redirect");
         Check(!UpdateFeed.AllowedRedirect(null) && !UpdateFeed.AllowedRedirect(new Uri(file, UriKind.Relative)), "relative redirect");
 
         var current = new Version(1, 2, 3);
-        Check(UpdateFeed.KnownVersion(new Uri(Base + "tag/v1.2.3"), current) &&
-            UpdateFeed.KnownVersion(new Uri("/tsushima52/codex-presence/releases/tag/v1.2.0", UriKind.Relative), current),
-            "trusted redirect to same or older version");
+        foreach (string repo in new[] { Before, After })
+        {
+            var same = new Uri("https://github.com/" + repo + "/releases/tag/v1.2.3");
+            var earlier = new Uri("/" + repo + "/releases/tag/v1.2.0", UriKind.Relative);
+            Check(UpdateFeed.KnownVersion(same, current, repo) && UpdateFeed.KnownVersion(earlier, current, repo),
+                "trusted redirect to same or older version");
+            string other = repo == Before ? After : Before;
+            Check(!UpdateFeed.KnownVersion(same, current, other) && !UpdateFeed.KnownVersion(earlier, current, other),
+                "cross-repository redirect never short-circuits the pinned API");
+        }
         foreach (string url in new[] { Base + "tag/v1.2.4", Base + "tag/v1.2.3?old", Base + "tag/v1.2.3-beta",
                                         "https://example.org/tag/v1.2.0", Base + "tag/v1.2.0/extra" })
-            Check(!UpdateFeed.KnownVersion(new Uri(url), current), "new or unknown version falls back to API");
+            Check(!UpdateFeed.KnownVersion(new Uri(url), current, Before), "new or unknown version falls back to API");
 
         var token = CancellationToken.None;
         using (var stream = new MemoryStream(new byte[64]))
@@ -155,6 +190,12 @@ internal static class FeedTest
         {
             var token = CancellationToken.None;
             Check(UpdateFeed.Verify(assembly.Location, release), "local product version and hash");
+            Check(UpdateFeed.Verify(assembly.Location, UpdateFeed.Parse(Data(tag, bytes).Replace(Base, Renamed), null)),
+                  "same product after rename");
+            release.Repo = "somebody/codex-discord-presence";
+            Check(!UpdateFeed.Verify(assembly.Location, release), "post-parse repo tampering");
+            Reject<InvalidDataException>(() => UpdateFeed.WriteNew(bytes, file, release, token), "reject untrusted staging");
+            release.Repo = Before;
             var wrong = UpdateFeed.Parse(Data("v65000.4.3", bytes), null);
             Check(!UpdateFeed.Verify(assembly.Location, wrong), "correct digest but incompatible file version");
             Reject<InvalidDataException>(() => UpdateFeed.WriteNew(bytes, file, wrong, token), "wrong version rejected");

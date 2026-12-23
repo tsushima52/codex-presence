@@ -55,7 +55,7 @@ internal static class UpgradeTest
             string self = Assembly.GetExecutingAssembly().Location;
             var bytes = File.ReadAllBytes(self);
             var incoming = new ReleaseInfo {
-                Version = Upgrade.Current, Tag = "v" + Upgrade.Current.ToString(3), Size = bytes.LongLength
+                Repo = UpdateFeed.Repo, Version = Upgrade.Current, Tag = "v" + Upgrade.Current.ToString(3), Size = bytes.LongLength
             };
             using (var sha = SHA256.Create())
                 incoming.Digest = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();

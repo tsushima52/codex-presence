@@ -16,22 +16,32 @@ namespace LocalPresence
     internal sealed class ReleaseInfo
     {
         internal Version Version;
-        internal string Tag, Digest, Commit;
+        internal string Tag, Digest, Commit, Repo;
         internal long Size;
         internal bool FromActions;
     }
 
     internal static class UpdateFeed
     {
-        const string Repo = "tsushima52/codex-presence";
-        const string Latest = "/repos/" + Repo + "/releases/latest";
+        internal const string Repo = "tsushima52/codex-discord-presence";
+        internal const string LegacyRepo = "tsushima52/codex-presence";
+        // The numeric repository ID survives a rename, even if the old name is reused.
+        const string Latest = "/repositories/1508189720/releases/latest";
         const string Actions = "/repos/" + Repo + "/actions/";
-        const string Releases = "https://github.com/" + Repo + "/releases/";
+        const string LegacyActions = "/repos/" + LegacyRepo + "/actions/";
         const string Executable = "CodexPresence.exe", Checksums = "SHA256SUMS.txt";
         const int MaxExe = 8 * 1024 * 1024, MaxJson = 4 * 1024 * 1024;
         static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
         static InvalidDataException Invalid() { return new InvalidDataException("Invalid update data."); }
+
+        internal static bool AllowedRepo(string repo) { return repo == Repo || repo == LegacyRepo; }
+
+        static string Releases(string repo)
+        {
+            if (!AllowedRepo(repo)) throw Invalid();
+            return "https://github.com/" + repo + "/releases/";
+        }
 
         internal static ReleaseInfo Check(Version current, CancellationToken token)
         {
@@ -55,9 +65,19 @@ namespace LocalPresence
                 using (var client = Client())
                 {
                     client.Timeout = TimeSpan.FromSeconds(8);
-                    using (var response = client.GetAsync(Releases + "latest", HttpCompletionOption.ResponseHeadersRead,
-                                                          token).GetAwaiter().GetResult())
-                        return (int)response.StatusCode == 302 && KnownVersion(response.Headers.Location, current);
+                    foreach (string repo in new[] { Repo, LegacyRepo })
+                    {
+                        using (var response = client.GetAsync(Releases(repo) + "latest", HttpCompletionOption.ResponseHeadersRead,
+                                                              token).GetAwaiter().GetResult())
+                        {
+                            // Before the rename the new name is absent. A newer release,
+                            // another redirect or any other error requires the pinned API.
+                            if (repo == Repo && response.StatusCode == HttpStatusCode.NotFound) continue;
+                            return (int)response.StatusCode == 302 &&
+                                KnownVersion(response.Headers.Location, current, repo);
+                        }
+                    }
+                    return false;
                 }
             }
             catch (Exception)
@@ -67,10 +87,10 @@ namespace LocalPresence
             }
         }
 
-        internal static bool KnownVersion(Uri location, Version current)
+        internal static bool KnownVersion(Uri location, Version current, string repo)
         {
-            if (location == null) return false;
-            string prefix = location.IsAbsoluteUri ? Releases + "tag/" : "/" + Repo + "/releases/tag/";
+            if (location == null || !AllowedRepo(repo)) return false;
+            string prefix = location.IsAbsoluteUri ? Releases(repo) + "tag/" : "/" + repo + "/releases/tag/";
             string value = location.OriginalString;
             if (!value.StartsWith(prefix, StringComparison.Ordinal)) return false;
             try { return ParseTag(value.Substring(prefix.Length)) <= Full(current); }
@@ -121,7 +141,10 @@ namespace LocalPresence
         }
 
         // Download links are derived exclusively from a validated tag and constants.
-        static string AssetUrl(string tag, string name) { return Releases + "download/" + tag + "/" + name; }
+        static string AssetUrl(string repo, string tag, string name)
+        {
+            return Releases(repo) + "download/" + tag + "/" + name;
+        }
 
         internal static ReleaseInfo Parse(string text, Version current)
         {
@@ -129,15 +152,18 @@ namespace LocalPresence
             var item = json.DeserializeObject(text) as Dictionary<string, object>;
             string tag = Field(item, "tag_name") as string;
             Version version = ParseTag(tag);
-            if (!Object.Equals(Field(item, "draft"), false) || !Object.Equals(Field(item, "prerelease"), false)
-                || Field(item, "html_url") as string != Releases + "tag/" + tag) throw Invalid();
+            string html = Field(item, "html_url") as string;
+            string repo = html == Releases(Repo) + "tag/" + tag ? Repo :
+                html == Releases(LegacyRepo) + "tag/" + tag ? LegacyRepo : null;
+            if (repo == null || !Object.Equals(Field(item, "draft"), false) ||
+                !Object.Equals(Field(item, "prerelease"), false)) throw Invalid();
             if (current != null && version <= Full(current)) return null;
 
             var assets = Field(item, "assets") as object[];
-            if (assets == null || assets.Length > 100) throw Invalid();
+            if (assets == null || assets.Length != 2) throw Invalid();
             string commit = Field(item, "target_commitish") as string;
             var result = new ReleaseInfo {
-                Tag = tag, Version = version, Commit = commit,
+                Tag = tag, Version = version, Commit = commit, Repo = repo,
                 FromActions = Bot(Field(item, "author"))
             };
             bool sums = false;
@@ -145,12 +171,11 @@ namespace LocalPresence
             {
                 var asset = raw as Dictionary<string, object>;
                 string name = Field(asset, "name") as string;
-                if (String.IsNullOrEmpty(name)) throw Invalid();
-                if (name != Executable && name != Checksums) continue;
+                if (name != Executable && name != Checksums) throw Invalid();
                 string digest = Field(asset, "digest") as string;
                 long size = Integer(Field(asset, "size"));
                 if (Field(asset, "state") as string != "uploaded" ||
-                    Field(asset, "browser_download_url") as string != AssetUrl(tag, name) ||
+                    Field(asset, "browser_download_url") as string != AssetUrl(repo, tag, name) ||
                     digest == null || !Regex.IsMatch(digest, @"\Asha256:[0-9a-fA-F]{64}\z") ||
                     size < 1 || size > (name == Executable ? MaxExe : 1024)) throw Invalid();
                 result.FromActions &= Bot(Field(asset, "uploader"));
@@ -181,9 +206,10 @@ namespace LocalPresence
         internal static bool AllowedApiPath(string path)
         {
             if (path == Latest) return true;
-            if (path == null || path.Length > 2048 || !path.StartsWith(Actions, StringComparison.Ordinal))
-                return false;
-            return Regex.IsMatch(path.Substring(Actions.Length),
+            if (path == null || path.Length > 2048) return false;
+            string prefix = path.StartsWith(Actions, StringComparison.Ordinal) ? Actions :
+                path.StartsWith(LegacyActions, StringComparison.Ordinal) ? LegacyActions : null;
+            return prefix != null && Regex.IsMatch(path.Substring(prefix.Length),
                 @"\A[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(?:/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*(?:\?[a-zA-Z0-9_.=&-]+)?\z");
         }
 
@@ -192,7 +218,7 @@ namespace LocalPresence
             return uri != null && uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps &&
                 uri.Port == 443 && uri.UserInfo.Length == 0 && uri.Fragment.Length == 0 &&
                 uri.Host == "release-assets.githubusercontent.com" &&
-                Regex.IsMatch(uri.AbsolutePath, @"\A/github-production-release-asset/1508189720/[a-zA-Z0-9_-]{1,128}\z");
+                Regex.IsMatch(uri.OriginalString, @"\Ahttps://release-assets\.githubusercontent\.com/github-production-release-asset/1508189720/[a-zA-Z0-9_-]{1,128}(?:\?[^\s#\\]*)?\z");
         }
 
         static HttpClient Client()
@@ -267,8 +293,8 @@ namespace LocalPresence
         static ReleaseInfo Checked(ReleaseInfo item)
         {
             if (item == null) throw Invalid();
-            var r = new ReleaseInfo { Version = item.Version, Tag = item.Tag, Digest = item.Digest, Size = item.Size };
-            if (ParseTag(r.Tag) != r.Version || r.Size < 1 || r.Size > MaxExe ||
+            var r = new ReleaseInfo { Repo = item.Repo, Version = item.Version, Tag = item.Tag, Digest = item.Digest, Size = item.Size };
+            if (!AllowedRepo(r.Repo) || ParseTag(r.Tag) != r.Version || r.Size < 1 || r.Size > MaxExe ||
                 r.Digest == null || !Regex.IsMatch(r.Digest, @"\A[0-9a-fA-F]{64}\z")) throw Invalid();
             return r;
         }
@@ -305,9 +331,9 @@ namespace LocalPresence
             var r = Checked(release);
             token.ThrowIfCancellationRequested();
             if (File.Exists(newFile) || Directory.Exists(newFile)) throw new IOException("Destination already exists.");
-            var sums = Fetch(new Uri(AssetUrl(r.Tag, Checksums)), 1024, false, token);
+            var sums = Fetch(new Uri(AssetUrl(r.Repo, r.Tag, Checksums)), 1024, false, token);
             ValidateSums(sums, r);
-            byte[] data = Fetch(new Uri(AssetUrl(r.Tag, Executable)), (int)r.Size, false, token);
+            byte[] data = Fetch(new Uri(AssetUrl(r.Repo, r.Tag, Executable)), (int)r.Size, false, token);
             WriteNew(data, newFile, r, token);
         }
 

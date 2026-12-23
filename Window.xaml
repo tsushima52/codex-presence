@@ -179,7 +179,7 @@
         <CheckBox x:Name="AutoUpdate" Content="Обновлять автоматически" Foreground="#E1E3F0" FontSize="13"
                   HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center"
                   ToolTip="Codex Presence проверяет обновления на GitHub при запуске и затем каждые 6 часов.&#10;При установке возможен короткий перезапуск программы."/>
-        <TextBlock x:Name="BuildLabel" Grid.Column="1" Text="v1.2.3" Foreground="#A6AABC" FontSize="12"
+        <TextBlock x:Name="BuildLabel" Grid.Column="1" Text="v1.2.4" Foreground="#A6AABC" FontSize="12"
                    Margin="8,0,12,0" VerticalAlignment="Center"/>
         <Button x:Name="UpdateNow" Grid.Column="2" Style="{StaticResource LinkButton}" Content="Проверить"
                 AutomationProperties.Name="Проверить наличие обновлений" ToolTip="Проверить обновления на GitHub"/>

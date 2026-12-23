@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && github.repository == 'tsushima52/codex-presence'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.repository_id == '1508189720' &&
+      (github.repository == 'tsushima52/codex-presence' ||
+       github.repository == 'tsushima52/codex-discord-presence')
     runs-on: windows-2025
     timeout-minutes: 12
     permissions:
@@ -62,7 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:TAG CodexPresence.exe SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Codex Presence $env:TAG · Windows x64 · EN / RU" --notes-file RELEASE.md
+          gh release create $env:TAG CodexPresence.exe SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Codex Discord Presence $env:TAG · Windows x64 · EN / RU" --notes-file RELEASE.md
           if ($LASTEXITCODE -ne 0) { throw 'Release was not published. Existing tags and assets are never overwritten.' }
 
   # Update clients match this completed job against the exact release bytes.
