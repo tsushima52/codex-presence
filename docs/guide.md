@@ -26,7 +26,7 @@ Open **Activity** to preview your card and check whether it’s live. Open **Set
 
 | Control | What it does |
 | --- | --- |
-| **Application ID** | After Discord accepts your card, the ID moves to **Settings**. Hide the card before changing it. |
+| **Application ID** | Find your saved ID in **Settings**. Hide your activity before changing it. |
 | **Start with Codex** | Adds a Windows Startup shortcut. At sign-in, the app waits for Codex and starts in the tray. |
 | **Resume sharing** | Turn this on, then click **Show in Discord**. Once Discord accepts the card, future launches can share automatically. Turning it off takes effect next launch. |
 | **Auto-update** | Checks for new releases in the background. Use **Check now** for a manual check. |

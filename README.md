@@ -17,8 +17,15 @@
 
 1. Open **Codex Desktop**, **Discord Desktop** and `CodexPresence.exe`.
 2. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application named **Codex**. Copy its **Application ID** from **General Information**.
-3. Paste the ID into the app, enable **Share my activity** in Discord and click **Show in Discord**.
+3. Paste the ID on the **Activity** tab, enable **Share my activity** in Discord and click **Show in Discord**.
 
-For the animated card above, turn on **Codex actions** and **Animation** under **Activity**. Messages, commands and project names stay private.
+### A simpler menu in [1.3.0](https://github.com/tsushima52/codex-presence/releases/tag/v1.3.0)
+
+| Activity | Settings |
+| :---: | :---: |
+| Preview your Discord card, show or hide it, and toggle **Codex actions** and **Animation**. | Find your saved **Application ID**, start with Codex, resume sharing and manage updates. |
+| ![Activity tab with the live status, animated icon and timer](docs/images/v1.3.0/activity-en.png) | ![Settings tab with a sample ID, startup and update controls](docs/images/v1.3.0/settings-en.png) |
+
+Messages, commands and project names stay private.
 
 [User guide](docs/guide.md)　·　[Releases](https://github.com/tsushima52/codex-presence/releases)　·　[Build](docs/build.md)　·　[MIT](LICENSE)
