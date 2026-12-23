@@ -2,9 +2,9 @@
 
 <h1 align="center">Codex Discord Presence</h1>
 
-<p align="center"><strong>Вводить Application ID больше не нужно.</strong> В готовой версии для Windows значок Codex уже настроен.</p>
+<p align="center">Смотри в Discord, сколько осталось от <strong>пятичасового и недельного лимитов Codex</strong>.<br>На карточке также видны модель Codex Desktop и время сеанса. Запросы и названия проектов остаются скрытыми.</p>
 
-<p align="center">Покажи в Discord модель Codex Desktop, время сеанса и остаток лимитов на 5 часов и на неделю.<br>Включи анимацию для 10 действий. Запросы и названия проектов остаются скрытыми.</p>
+<p align="center"><strong>Вводить Application ID не нужно.</strong> В версии для Windows значок Codex уже настроен.</p>
 
 <p align="center">
   <a href="https://github.com/tsushima52/codex-presence/releases/latest/download/CodexPresence.exe"><img src="images/download-ru.svg" width="234" alt="Скачать CodexPresence.exe для Windows"></a><br>
@@ -12,8 +12,9 @@
 </p>
 
 <p align="center">
-  <img src="images/v1.3.4/quick-start-ru.gif" width="510" alt="Кнопка «Показывать в Discord» включает карточку Codex без ввода Application ID."><br>
-  <sub><a href="images/demo.gif">Как выглядит карточка в Discord</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.4">Что нового в 1.3.4</a></sub>
+  <img src="images/v1.3.4/card-ru.gif" width="510" alt="Карточка Discord с остатками 5h 82% · week 68% рядом с моделью Codex."><br>
+  <img src="images/v1.3.4/limits-ru.gif" width="510" alt="В окне Codex Presence по очереди подсвечиваются две шкалы. На 5 часов осталось 82%, на неделю — 68%."><br>
+  <sub><a href="images/v1.3.4/quick-start-ru.gif">Как включить показ в Discord</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.4">Что нового в 1.3.4</a></sub>
 </p>
 
 ### Быстрый запуск
@@ -22,7 +23,9 @@
 2. Проверь, что в настройках Discord включено **«Поделиться моей активностью»**.
 3. Нажми **«Показывать в Discord»**. В правом верхнем углу карточки появится статус **«В Discord»**.
 
-На карточке видны доступные лимиты, например `5h 82% · week 68%`. При желании можно [использовать своё приложение Discord](guide.ru.md#свой-application-id).
+В примере `5h 82% · week 68%` осталось **82% пятичасового лимита** и **68% недельного**. Если Codex сообщает только один лимит, на карточке будет только он.
+
+Можно включить анимацию для 10 действий Codex или [использовать своё приложение Discord](guide.ru.md#свой-application-id).
 
 Зелёная точка отмечает число сеансов с активной карточкой Codex. **Участие включается автоматически** через 15 секунд показа уведомления в активном окне. Нажми **«Отключить»** в уведомлении или измени выбор позже в **«Настройках»**. [Какие данные получает счётчик](guide.ru.md#счётчик-онлайн)
 
