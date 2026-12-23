@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/v1.3.2/interface.gif" width="478" alt="Codex Presence in Russian. The demo toggles icon animation and switches between Activity and Settings."><br>
+  <img src="docs/images/v1.3.2/interface-en.gif" width="478" alt="Codex Presence in English. The demo toggles icon animation and switches between Activity and Settings."><br>
   <sub><a href="docs/images/demo.gif">See the Discord card</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.2">What’s new in 1.3.2</a></sub>
 </p>
 
