@@ -18,6 +18,14 @@ namespace LocalPresence
             sample.Active = true;
             Display(sample);
         }
+
+        internal void SimulateCount(int? value)
+        {
+            online = value;
+            liveOffline = !value.HasValue;
+            onlineAsOf = DateTime.Now;
+            RenderOnline();
+        }
     }
 }
 
@@ -62,6 +70,8 @@ internal static class PreviewTest
             Check(settings.Actions == ActivityMode.Classic, "Activity details should be opt-in");
             if (docs || live) Check(settings.SaveActions(ActivityMode.Animated), "Enable preview");
             var view = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
+            Check(view.Part<CheckBox>("UsageOptIn").IsChecked == false &&
+                  view.Part<Button>("LiveBadge").Visibility == Visibility.Collapsed, "Private counter, default off");
             var input = view.Part<TextBox>("IdInput");
             var toggle = view.Part<Button>("Power");
             Check(view.Part<StackPanel>("Connection").Visibility == Visibility.Visible &&
@@ -174,6 +184,26 @@ internal static class PreviewTest
                   configured.Part<TextBlock>("BuildLabel").Text == "v" + Upgrade.Current.ToString(3), "Russian controls and version");
             Check(Layout(configured).ActualHeight < 465, "Settings view became too tall");
             Check(!File.Exists(Path.Combine(folder, "settings.txt")), "Preview must not grant sharing");
+            string owner = Path.Combine(folder, OnlineService.OwnerFile);
+            File.WriteAllBytes(owner, new byte[] { 1, 2, 3 });
+            try
+            {
+                var viewer = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
+                Check(!viewer.Part<CheckBox>("UsageOptIn").IsEnabled &&
+                      viewer.Part<CheckBox>("UsageOptIn").Visibility == Visibility.Collapsed &&
+                      viewer.Part<Button>("LiveBadge").Visibility == Visibility.Visible, "Owner never joins");
+                viewer.SimulateCount(0);
+                Check((string)viewer.Part<Button>("LiveBadge").Content == "0 онлайн", "Zero online");
+                viewer.Part<RadioButton>("SettingsTab").IsChecked = true;
+                viewer.SimulateCount(12);
+                viewer.Part<ComboBox>("LanguageBox").SelectedIndex = 1;
+                Check((string)viewer.Part<Button>("LiveBadge").Content == "12 online" &&
+                      viewer.Part<TextBlock>("OnlineValue").Text == "12", "Count survives switch to English");
+                viewer.SimulateCount(null);
+                Check(viewer.Part<TextBlock>("OnlineValue").Text == "—" &&
+                      (string)viewer.Part<Button>("LiveBadge").Content == "Offline", "Offline must not look like zero");
+            }
+            finally { File.Delete(owner); }
             Console.WriteLine("Compact tabs, localization and sharing states OK");
             app.Shutdown();
             Console.WriteLine("UI and format OK");

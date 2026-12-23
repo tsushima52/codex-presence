@@ -24,6 +24,9 @@ language.txt
 activity.txt
 updates.txt
 last-check.txt
+usage-owner.key
+usage-client.txt
+usage-excluded.txt
 *.download
 *.previous
 .env*

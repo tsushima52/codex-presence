@@ -1,35 +1,21 @@
-## New menu · Two tabs
+## 1.3.1 · Optional online count
 
-- **Activity** — preview your Discord card, show or hide it, and toggle action labels and animation.
-- **Settings** — find your saved Application ID, start with Codex, resume sharing and manage updates.
+**Settings → Join the online count** is off by default. The maintainer sees one private total of participating sessions currently sharing in Discord. There’s no participant list or history.
 
-<details>
-<summary><strong>See both tabs</strong></summary>
+- After Discord confirms your activity, the app sends a temporary session ID about every 30 seconds. Cloudflare can see your IP address. The counter keeps only the ID hash and expiration time in memory.
+- Hiding the card, opting out or quitting sends an end signal when possible. If the connection drops, the session expires 90 seconds after the last signal.
 
-| Activity | Settings |
-| :---: | :---: |
-| ![Discord card and sharing controls](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/activity-en.png) | ![Sample ID, startup and update controls](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/settings-en.png) |
+Use **Settings → Check now → Install** to update. Your saved settings stay in place. [How the online count works](https://github.com/tsushima52/codex-presence/blob/v1.3.1/docs/guide.md#online-count)
 
-</details>
+## 1.3.1 · Счётчик онлайн по желанию
 
-To update, click **Check now → Install**. Your preferences and startup shortcut stay in place.
+В **«Настройках»** появился переключатель **«Участвовать в счётчике онлайн»**. По умолчанию он выключен. Автор видит только общее число активных сеансов с включённым счётчиком. Списка участников и истории нет.
 
-## Новое меню · Две вкладки
+- После подтверждения активности от Discord утилита отправляет временный ID сеанса примерно раз в 30 секунд. Cloudflare видит IP-адрес. Счётчик хранит в оперативной памяти только хеш ID и срок действия.
+- Если скрыть карточку, отключить опцию или выйти, утилита по возможности сообщает о завершении сеанса. При обрыве связи сеанс перестаёт учитываться через 90 секунд после последнего сигнала.
 
-- **Активность** — посмотри, как выглядит карточка в Discord. Здесь можно включить показ, подписи действий и анимацию значка.
-- **Настройки** — найди сохранённый Application ID, настрой автозапуск, возобновление показа и обновления.
-
-<details>
-<summary><strong>Посмотреть обе вкладки</strong></summary>
-
-| Активность | Настройки |
-| :---: | :---: |
-| ![Карточка Discord и управление показом](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/activity-ru.png) | ![Пример ID приложения, автозапуск и обновления](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/settings-ru.png) |
-
-</details>
-
-Чтобы обновиться, нажми **«Проверить» → «Установить»**. Настройки и ярлык автозапуска сохранятся.
+Чтобы обновиться, открой **«Настройки» → «Проверить» → «Установить»**. Сохранённые настройки останутся на месте. [Как работает счётчик](https://github.com/tsushima52/codex-presence/blob/v1.3.1/docs/guide.ru.md#счётчик-онлайн)
 
 ---
 
-[**CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.0/CodexPresence.exe) · Windows 10/11 x64 · [English guide](https://github.com/tsushima52/codex-presence/blob/main/docs/guide.md) · [Справка на русском](https://github.com/tsushima52/codex-presence/blob/main/docs/guide.ru.md) · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.0/SHA256SUMS.txt)
+[**CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.1/CodexPresence.exe) · Windows 10/11 x64 · EN / RU · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.1/SHA256SUMS.txt)

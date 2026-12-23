@@ -16,7 +16,74 @@ namespace LocalPresence
         internal string Line;
         internal string Error;
         internal bool Active;
+        internal CountSession.Confirmation Confirmed;
+        // A dispatcher callback can run after expiry, Hide or a consent change.
+        internal bool Countable
+        {
+            get { return Active && Confirmed != null && Confirmed.Valid(Started, Stopwatch.GetTimestamp()); }
+        }
         internal bool Ready { get { return Started > 0 && !String.IsNullOrEmpty(Info.Model); } }
+    }
+
+    // Accessed under Worker's gate. The only state shared with queued UI snapshots
+    // is a revocable record of a successful Discord reply, with no account data.
+    internal sealed class CountSession
+    {
+        static readonly long Refresh = 60L * Stopwatch.Frequency;
+        static readonly long Expiry = 75L * Stopwatch.Frequency;
+
+        internal sealed class Confirmation
+        {
+            readonly long started;
+            internal readonly long Received;
+            volatile bool revoked;
+            internal Confirmation(long start, long ticks) { started = start; Received = ticks; }
+            internal bool Valid(long start, long now)
+            {
+                return !revoked && start == started && now >= Received && now - Received < Expiry;
+            }
+            internal void Revoke() { revoked = true; }
+        }
+
+        bool enabled;
+        Confirmation current;
+
+        internal void Reset()
+        {
+            if (current != null) current.Revoke();
+            current = null;
+        }
+        internal void Set(bool value)
+        {
+            Reset();
+            enabled = value;
+        }
+        internal bool NeedsAck(long started, long now)
+        {
+            return enabled && (current == null || !current.Valid(started, now) || now - current.Received >= Refresh);
+        }
+        internal int Delay(int normal, long now)
+        {
+            if (current == null) return normal;
+            long remaining = Refresh - (now - current.Received);
+            return Math.Min(normal, Math.Max(1, (int)Math.Ceiling(remaining * 1000.0 / Stopwatch.Frequency)));
+        }
+        internal void Finish(Snapshot state, long now, long? freshAck)
+        {
+            state.Confirmed = null;
+            if (!enabled || !state.Active || !state.Ready || state.Error != null)
+            {
+                Reset();
+                return;
+            }
+            if (freshAck.HasValue)
+            {
+                Reset();
+                current = new Confirmation(state.Started, freshAck.Value);
+            }
+            if (current != null && !current.Valid(state.Started, now)) Reset();
+            state.Confirmed = current;
+        }
     }
 
     internal static class Format
@@ -103,7 +170,8 @@ namespace LocalPresence
     // Older two-line settings contain no consent to resume sharing.
     internal sealed partial class Settings
     {
-        readonly string Folder, FileName;
+        internal readonly string Folder;
+        readonly string FileName;
         internal Settings() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CodexLocalPresence")) { }
         internal Settings(string directory) { Folder = directory; FileName = Path.Combine(Folder, "settings.txt"); }
         internal string Load(out bool useKey, out bool resume)
@@ -162,6 +230,7 @@ namespace LocalPresence
         internal const string LogoUrl = "https://raw.githubusercontent.com/inerthel-agi/codex-rpc/3b6eb64ecfb4dea4efc30e79b52091aba272a234/assets/icon.png";
         readonly AutoResetEvent changed = new AutoResetEvent(false);
         readonly object gate = new object();
+        readonly CountSession counting = new CountSession();
         readonly Thread thread;
         readonly Action<Snapshot, int> notify;
         string applicationId;
@@ -184,10 +253,24 @@ namespace LocalPresence
                 if (applicationId == null) changed.Set();
             }
         }
+        internal int SetCounting(bool enabled)
+        {
+            lock (gate)
+            {
+                if (done) return version;
+                counting.Set(enabled);
+                ++version;
+                changed.Set();
+                return version;
+            }
+        }
         internal int Change(string id, bool asset, ActivityMode newMode = ActivityMode.Classic)
         {
             lock (gate)
             {
+                if (done) return version;
+                // Invalidate even if Hide and Show occur between two worker polls.
+                counting.Reset();
                 applicationId = id;
                 useKey = asset;
                 mode = newMode;
@@ -235,7 +318,13 @@ namespace LocalPresence
                         }
                         state = Desktop.Capture(data);
                         if (state.Started <= 0) data = null;
-                        lock (gate) { if (done) return; if (generation != version) continue; }
+                        bool forceRefresh;
+                        lock (gate)
+                        {
+                            if (done) return;
+                            if (generation != version) continue;
+                            forceRefresh = counting.NeedsAck(state.Started, Stopwatch.GetTimestamp());
+                        }
                         if (id != null && state.Ready)
                         {
                             try
@@ -246,7 +335,7 @@ namespace LocalPresence
                                     {
                                         lock (gate) { if (done || generation != version) return false; }
                                         return Desktop.Started() == state.Started;
-                                    });
+                                    }, forceRefresh);
                             }
                             catch (InvalidOperationException error) { state.Error = error.Message; }
                         }
@@ -257,19 +346,23 @@ namespace LocalPresence
                         rpc.Clear();
                         state.Error = "Не удалось прочитать данные Codex. Проверю снова автоматически.";
                     }
+                    int delay = state.Error != null ? 16000 : (state.Started > 0 ? (tracking ? 5000 : 8000) : 3000);
                     lock (gate)
                     {
                         if (done) return;
                         if (generation != version) continue;
+                        long now = Stopwatch.GetTimestamp();
+                        counting.Finish(state, now, rpc.FreshAckTicks);
+                        delay = counting.Delay(delay, now);
                     }
                     notify(state, generation);
-                    changed.WaitOne(state.Error != null ? 16000 : (state.Started > 0 ? (tracking ? 5000 : 8000) : 3000));
+                    changed.WaitOne(delay);
                 }
             }
         }
         public void Dispose()
         {
-            lock (gate) { done = true; changed.Set(); }
+            lock (gate) { done = true; counting.Reset(); changed.Set(); }
             if (thread.Join(900)) changed.Dispose();
         }
     }

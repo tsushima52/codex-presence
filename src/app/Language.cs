@@ -41,6 +41,10 @@ namespace LocalPresence
             r["ResumeTip"] = T("После первого подключения показ будет включаться при запуске. «Скрыть из Discord» выключает автопоказ.",
                 "Once connected, share on startup. Hide from Discord turns this off.");
             r["Updates"] = T("Автообновление", "Auto-update");
+            r["JoinCount"] = T("Участвовать в счётчике онлайн", "Join the online count");
+            r["CountTip"] = T("По желанию. При показе в Discord отправляется только временный номер сеанса.",
+                "Optional. Only a temporary session ID is sent while sharing in Discord.");
+            r["OnlineLabel"] = T("Сейчас онлайн", "Online now");
             r["UpdatesTip"] = T("Проверять GitHub при запуске и каждые 6 часов. Обновления устанавливаются в трее.",
                 "Check GitHub at startup and every 6 hours. Updates install in the tray.");
             r["CheckUpdates"] = T("Проверить обновления на GitHub", "Check for updates on GitHub");

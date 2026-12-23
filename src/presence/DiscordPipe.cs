@@ -36,6 +36,8 @@ namespace LocalPresence
         private long lastStart;
         private int lastPid;
         private bool disposed;
+        // A cache hit is an active presence, but it is not a new SET_ACTIVITY acknowledgement.
+        internal long? FreshAckTicks { get; private set; }
 
         internal DiscordPipe() : this("discord-ipc-") { }
 
@@ -58,8 +60,9 @@ namespace LocalPresence
         }
 
         internal bool Publish(string appId, int pid, string state, long startedUnix, string image,
-                              string details, Func<bool> allowed)
+                              string details, Func<bool> allowed, bool forceRefresh = false)
         {
+            FreshAckTicks = null;
             try
             {
                 if (disposed) throw new Fault("Клиент активности закрыт.");
@@ -82,9 +85,9 @@ namespace LocalPresence
                 // READY and the previous PID's clear may both take time. Recheck
                 // consent before any nonempty activity can leave this process.
                 if (!allowed()) { Clear(); return false; }
-                if (lastPid == pid && lastState == state && lastStart == startedUnix
+                if (!forceRefresh && lastPid == pid && lastState == state && lastStart == startedUnix
                     && lastImage == image && lastDetails == details) return true;
-                current.Activity(pid, new
+                long received = current.Activity(pid, new
                 {
                     type = 0, details = details, state = state,
                     timestamps = new { start = startedUnix },
@@ -96,7 +99,8 @@ namespace LocalPresence
                 lastDetails = details;
                 lastStart = startedUnix;
                 // If consent changed while waiting for the ACK, withdraw immediately.
-                if (!allowed()) { Clear(); return false; }
+                if (!allowed() || !current.Alive) { Clear(); return false; }
+                FreshAckTicks = received;
                 return true;
             }
             catch (Exception ex)
@@ -160,6 +164,7 @@ namespace LocalPresence
 
         private void Drop()
         {
+            FreshAckTicks = null;
             if (current != null) current.Close();
             current = null;
             currentId = lastState = lastImage = lastDetails = null;
@@ -181,6 +186,7 @@ namespace LocalPresence
             private readonly object gate = new object(), writer = new object();
             private string failed, expected;
             private TaskCompletionSource<string> reply;
+            private long receivedAt;
             private Task reader;
 
             internal Session(NamedPipeClientStream pipe) { this.pipe = pipe; }
@@ -208,10 +214,10 @@ namespace LocalPresence
                 Exchange(0, "", new { v = 1, client_id = id }, timeout);
             }
 
-            internal void Activity(int pid, object activity, int timeout)
+            internal long Activity(int pid, object activity, int timeout)
             {
                 string nonce = Guid.NewGuid().ToString("D");
-                Exchange(1, nonce, new
+                return Exchange(1, nonce, new
                 {
                     cmd = "SET_ACTIVITY",
                     args = new { pid = pid, activity = activity },
@@ -219,7 +225,7 @@ namespace LocalPresence
                 }, timeout);
             }
 
-            private void Exchange(int opcode, string nonce, object request, int budget)
+            private long Exchange(int opcode, string nonce, object request, int budget)
             {
                 var clock = Stopwatch.StartNew();
                 byte[] body = Utf8.GetBytes(new JavaScriptSerializer().Serialize(request));
@@ -235,6 +241,7 @@ namespace LocalPresence
                 if (!pending.Task.Wait(Remaining(clock, budget))) throw new Fault(TimeoutText);
                 string error = pending.Task.Result;
                 if (error != null) throw new Fault(error);
+                lock (gate) return receivedAt;
             }
 
             // Discord IPC headers are two little-endian 32-bit words on Windows.
@@ -328,6 +335,8 @@ namespace LocalPresence
                     }
                     else if (nonce != expected || Field(message, "cmd") != "SET_ACTIVITY")
                         return;
+                    // Measure the actual response, not a later dispatcher callback.
+                    receivedAt = Stopwatch.GetTimestamp();
                     reply.TrySetResult(null);
                     reply = null;
                 }

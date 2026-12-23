@@ -50,6 +50,10 @@ jobs:
             throw
           }
 
+      - name: Test online session expiry and private counts offline
+        shell: pwsh
+        run: node --test tests/online.test.mjs
+
       - name: Verify the version and create the checksum
         id: checksum
         shell: pwsh

@@ -7,7 +7,7 @@ try {
     if (!(Test-Path -LiteralPath $compiler)) { throw 'Requires .NET Framework 4.8 x64.' }
     New-Item -ItemType Directory -Force -Path 'bin' | Out-Null
     $options = @('/nologo','/langversion:5','/optimize+','/platform:x64','/codepage:65001',
-        '/r:System.dll','/r:System.Core.dll','/r:System.Xaml.dll','/r:System.Web.Extensions.dll','/r:System.Net.Http.dll',
+        '/r:System.dll','/r:System.Core.dll','/r:System.Xaml.dll','/r:System.Web.Extensions.dll','/r:System.Net.Http.dll','/r:System.Security.dll',
         '/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll',"/r:$framework\WPF\PresentationFramework.dll",
         "/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\WindowsBase.dll",
         '/resource:src\app\Window.xaml,Window.xaml',
@@ -19,7 +19,7 @@ try {
     & $compiler @options /target:winexe /out:bin\CodexPresence.exe @sources
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     if ($Tests) {
-        foreach ($test in @('PipeTest','DataTest','PreviewTest','StartupTest','FeedTest','ProofTest','UpgradeTest','ActivityTest')) {
+        foreach ($test in @('PipeTest','DataTest','PreviewTest','StartupTest','FeedTest','ProofTest','UpgradeTest','ActivityTest','UsageTest')) {
             & $compiler @options /target:exe "/out:bin\$test.exe" "/main:$test" @sources "tests\$test.cs"
             if ($LASTEXITCODE -ne 0) { throw "Cannot compile $test." }
             & ".\bin\$test.exe"

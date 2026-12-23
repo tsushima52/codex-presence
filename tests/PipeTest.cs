@@ -173,6 +173,74 @@ internal static class PipeTest
 
     static void Publish(DiscordPipe c) { c.Publish(A, Pid, State, Start, Image); }
 
+    static Snapshot OnlineSample(long start = Start)
+    {
+        return new Snapshot { Started = start, Active = true, Info = new Reading { Model = "GPT-6" } };
+    }
+
+    static void CheckOnlineWindow()
+    {
+        var consent = new CountSession();
+        long second = Stopwatch.Frequency;
+        long t = Stopwatch.GetTimestamp();
+        var old = OnlineSample();
+        consent.Finish(old, t, t);
+        Check(!old.Countable && !consent.NeedsAck(Start, t), "No consent by default");
+        consent.Set(true);
+        Check(consent.NeedsAck(Start, t), "Opt-in requires a fresh ACK");
+        consent.Finish(old, t, null);
+        Check(!old.Countable, "Pre-consent cache cannot start a count");
+
+        var first = OnlineSample();
+        consent.Finish(first, t, t);
+        Check(first.Countable && !consent.NeedsAck(Start, t + 60 * second - 1), "Valid until refresh");
+        Check(consent.Delay(8000, t + 57 * second) == 3000, "Wake for refresh without an extra timer");
+        var cached = OnlineSample();
+        consent.Finish(cached, t + 58 * second, null);
+        Check(cached.Countable && consent.NeedsAck(Start, t + 60 * second), "Cache must not extend ACK expiry");
+        Check(cached.Confirmed.Valid(Start, t + 75 * second - 1) &&
+              !cached.Confirmed.Valid(Start, t + 75 * second), "75 second deadline");
+        Check(consent.NeedsAck(Start + 1, t) && consent.NeedsAck(Start, t - 1), "New session or clock reset");
+        consent.Reset();
+        Check(!first.Countable && !cached.Countable && consent.NeedsAck(Start, t), "Hide invalidates queued callbacks");
+
+        var stale = OnlineSample();
+        consent.Finish(stale, t, t - 75 * second);
+        Check(!stale.Countable && consent.NeedsAck(Start, t), "Delayed stale reply rejected");
+        var active = OnlineSample();
+        consent.Finish(active, t, t);
+        var error = OnlineSample();
+        error.Error = "rejected";
+        consent.Finish(error, t, null);
+        Check(!active.Countable && !error.Countable && consent.NeedsAck(Start, t), "Error revokes previous ACK");
+        consent.Finish(active, t, t);
+        consent.Finish(new Snapshot(), t, null);
+        Check(!active.Countable && consent.NeedsAck(Start, t), "Inactive presence revokes previous ACK");
+        consent.Finish(active, t, t);
+        consent.Set(false);
+        Check(!active.Countable && !consent.NeedsAck(Start, t), "Opt-out invalidates pending callbacks");
+
+        // A hidden worker with no application ID never opens Discord or Codex logs.
+        using (var worker = new Worker(delegate(Snapshot state, int generation) { }, false))
+        {
+            int enabled = worker.SetCounting(true);
+            int disabled = worker.SetCounting(false);
+            Check(enabled > 0 && disabled > enabled && worker.Change(null, false) > disabled,
+                  "Consent and Hide each advance the callback generation");
+        }
+        Console.WriteLine("PASS  monotonic consent window, expiry, generation and revocation");
+    }
+
+    static Snapshot Refresh(DiscordPipe pipe, CountSession consent, long now, bool expectAck)
+    {
+        var state = OnlineSample();
+        state.Active = pipe.Publish(A, Pid, State, Start, Image, "Using Codex", () => true,
+                                    consent.NeedsAck(Start, now));
+        Check(state.Active && pipe.FreshAckTicks.HasValue == expectAck, "Unexpected ACK/cache status");
+        consent.Finish(state, Stopwatch.GetTimestamp(), pipe.FreshAckTicks);
+        return state;
+    }
+
     static int Main()
     {
         try
@@ -264,6 +332,34 @@ internal static class PipeTest
                     Check(!c.Publish(A, Pid, State, Start, Image, () => false), "Revoked cached state still active");
                 });
 
+            CheckOnlineWindow();
+            Test("fresh online ACK only on opt-in, expiry or resuming after Hide",
+                s => {
+                    Hello(s, A); Ready(s);
+                    for (int i = 0; i < 4; ++i) Ack(s, Activity(s, State));
+                    Ack(s, Activity(s, null)); ExpectEof(s);
+                },
+                c => {
+                    var consent = new CountSession();
+                    Check(!Refresh(c, consent, Stopwatch.GetTimestamp(), true).Countable, "Default privacy");
+                    consent.Set(true);
+                    var initial = Refresh(c, consent, Stopwatch.GetTimestamp(), true);
+                    Check(initial.Countable, "Fresh ACK on opt-in");
+                    long first = c.FreshAckTicks.Value;
+                    Check(Refresh(c, consent, first + 30 * Stopwatch.Frequency, false).Countable,
+                          "No additional Discord command on ordinary polls");
+                    Check(Refresh(c, consent, first + 60 * Stopwatch.Frequency, true).Countable,
+                          "Periodic refresh bypasses cache");
+                    consent.Reset();
+                    var resumed = Refresh(c, consent, Stopwatch.GetTimestamp(), true);
+                    Check(resumed.Countable, "Rapid Hide and Show bypasses cache");
+                    consent.Set(false);
+                    Check(!resumed.Countable && !Refresh(c, consent, Stopwatch.GetTimestamp(), false).Countable,
+                          "No refresh or count while disabled");
+                    c.Clear();
+                    Check(!c.FreshAckTicks.HasValue, "Clear is not an activity ACK");
+                });
+
             var closed = new ManualResetEventSlim(false);
             Test("unannounced disconnect, same state reconnect, PID switch, application switch and dispose",
                 s => {
@@ -301,7 +397,11 @@ internal static class PipeTest
                     Hello(s, A); Ready(s); Ack(s, Activity(s, State));
                     Ack(s, Activity(s, null)); ExpectEof(s);
                 },
-                c => { ExpectError(() => Publish(c), "отклонил"); Publish(c); c.Clear(); });
+                c => {
+                    ExpectError(() => Publish(c), "отклонил");
+                    Check(!c.FreshAckTicks.HasValue, "Rejection cannot count as activity");
+                    Publish(c); c.Clear();
+                });
             Test("wrong nonce cannot acknowledge an update, finite timeout",
                 s => { Hello(s, A); Ready(s); Activity(s, State); Ack(s, "unrelated"); ExpectEof(s); },
                 c => {
@@ -329,7 +429,7 @@ internal static class PipeTest
                 c.Clear();
             }
             Console.WriteLine("PASS  local invalid ID, disconnected clear and absent mock server");
-            Console.WriteLine("PASS  12 isolated mock suites");
+            Console.WriteLine("PASS  14 isolated mock suites");
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex.ToString()); return 1; }

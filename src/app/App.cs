@@ -16,7 +16,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.3.1.0")]
 
 namespace LocalPresence
 {
@@ -97,6 +97,7 @@ namespace LocalPresence
                 RenderActivity();
                 if (Window.IsVisible) { Clock(); timer.Start(); }
                 else { timer.Stop(); InstallOnMinimize(); }
+                SyncLiveView();
             };
         }
 
@@ -160,6 +161,7 @@ namespace LocalPresence
             Part<RadioButton>("ActivityTab").Checked += delegate { ShowPage(false); };
             BindActivity();
             BindUpdates();
+            BindOnline();
             var language = Part<ComboBox>("LanguageBox");
             language.SelectedIndex = english ? 1 : 0;
             language.SelectionChanged += delegate
@@ -168,6 +170,7 @@ namespace LocalPresence
                 english = language.SelectedIndex == 1;
                 bool remembered = settings.SaveLanguage(english);
                 Localize();
+                RenderOnline();
                 Guide(Part<Border>("Guide").Visibility == Visibility.Visible);
                 SetIconHelp(Part<StackPanel>("IconGuide").Visibility == Visibility.Visible);
                 SetPublishButton(sharingId != null);
@@ -362,6 +365,7 @@ namespace LocalPresence
             generation = worker.Change(sharingId, useAsset.IsChecked == true, activityMode);
             if (!publish)
             {
+                usage.Pause();
                 resume.IsChecked = false;
                 saved = settings.DisableResume();
                 if (!saved) WarnSettings();
@@ -404,6 +408,7 @@ namespace LocalPresence
             Window.Closed += delegate
             {
                 closing = true;
+                StopOnline();
                 timer.Stop();
                 animatedIcon.Dispose();
                 updateTimer.Stop();
@@ -420,6 +425,8 @@ namespace LocalPresence
                 Window.Dispatcher.BeginInvoke(new Action(delegate
                 {
                     if (closing || generation != v) return;
+                    if (sharingId != null && state.Countable) usage.Confirmed();
+                    else usage.Pause();
                     if (state.Active && saveAfterAck)
                     {
                         saved = settings.Save(sharingId, useAsset.IsChecked == true, resume.IsChecked == true);
@@ -436,10 +443,13 @@ namespace LocalPresence
         internal void BeginSession()
         {
             tray.Visible = true;
+            if (usage.Enabled) generation = worker.SetCounting(true);
             if (restoreSharing) Toggle();
             else if (activityMode != ActivityMode.Classic)
                 generation = worker.Change(null, useAsset.IsChecked == true, activityMode);
             StartUpdates();
+            liveStarted = true;
+            SyncLiveView();
         }
     }
 
@@ -495,7 +505,11 @@ namespace LocalPresence
                         if (show) panel.Restore();
                     }));
                     try { app.Run(); }
-                    finally { if (registered != null) registered.Unregister(null); }
+                    finally
+                    {
+                        if (registered != null) registered.Unregister(null);
+                        panel.FinishOnline();
+                    }
                 }
                 finally { if (owner) gate.ReleaseMutex(); }
             }

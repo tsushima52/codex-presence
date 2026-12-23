@@ -30,6 +30,7 @@ Open **Activity** to preview your card and check whether it’s live. Open **Set
 | **Start with Codex** | Adds a Windows Startup shortcut. At sign-in, the app waits for Codex and starts in the tray. |
 | **Resume sharing** | Turn this on, then click **Show in Discord**. Once Discord accepts the card, future launches can share automatically. Turning it off takes effect next launch. |
 | **Auto-update** | Checks for new releases in the background. Use **Check now** for a manual check. |
+| **Join the online count** | Off by default. Include your current sharing session in the project’s [private online count](#online-count). |
 
 **To tray** keeps sharing. Click the tray icon to reopen the window. **Hide from Discord** removes the card immediately and turns off **Resume sharing**. **×** and **Exit** quit the app.
 
@@ -91,6 +92,14 @@ Your audience can see the model, remaining allowance and optional action label. 
 - Preferences stay in `%LOCALAPPDATA%\CodexLocalPresence`. To uninstall, disable startup, exit and delete the executable. Remove this folder if you also want to erase preferences.
 
 </details>
+
+### Online count
+
+The app sends nothing to the counter unless you enable **Settings → Join the online count**. The maintainer sees only the total number of participating sessions currently sharing in Discord. One person can have multiple sessions. There’s no participant list or activity history.
+
+- **While sharing.** After Discord confirms your activity, the app sends a signal about every 30 seconds. The request body contains only a random, temporary session ID (32 hexadecimal characters). It includes no Discord ID, account details or project data. Cloudflare handles the connection and can see your IP address. Rate limiting uses a short-lived hash of the IP address and current minute. Your choice persists until you opt out.
+- **Storage.** The counter keeps only a hash of the ID and its expiration time in memory. The app never writes the session ID to disk or assigns a permanent installation ID. The local file `usage-client.txt` stores only your on/off choice.
+- **When sharing ends.** If you hide the card, disable the option or quit, the app tries to end the session using the same ID. If the connection drops, the session stops counting 90 seconds after the last signal.
 
 ## Updates
 

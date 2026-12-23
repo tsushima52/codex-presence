@@ -205,6 +205,8 @@
                   AutomationProperties.Name="{DynamicResource Language}" ToolTip="{DynamicResource Language}">
           <ComboBoxItem Content="RU"/><ComboBoxItem Content="EN"/>
         </ComboBox>
+        <Button x:Name="LiveBadge" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Margin="0,0,9,0"
+                Background="#19332F" Foreground="#78EDB4" Padding="8,0" Height="29" Visibility="Collapsed"/>
         <Border Background="#1E202A" Padding="3" CornerRadius="11">
           <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
             <RadioButton x:Name="ActivityTab" IsChecked="True" Content="{DynamicResource Activity}"
@@ -300,11 +302,22 @@
       <StackPanel x:Name="SettingsPage" Visibility="Collapsed" Margin="0,12,0,0">
         <Border Style="{StaticResource RowGroup}" Padding="14,3">
           <StackPanel>
-            <CheckBox x:Name="AutoStart" MinHeight="40" Content="{DynamicResource Startup}" ToolTip="{DynamicResource StartupTip}"/>
+            <CheckBox x:Name="AutoStart" MinHeight="37" Content="{DynamicResource Startup}" ToolTip="{DynamicResource StartupTip}"/>
             <Border Height="1" Background="#323444"/>
-            <CheckBox x:Name="Resume" MinHeight="40" Content="{DynamicResource ResumeSharing}" ToolTip="{DynamicResource ResumeTip}"/>
+            <CheckBox x:Name="Resume" MinHeight="37" Content="{DynamicResource ResumeSharing}" ToolTip="{DynamicResource ResumeTip}"/>
             <Border Height="1" Background="#323444"/>
-            <CheckBox x:Name="AutoUpdate" MinHeight="40" Content="{DynamicResource Updates}" ToolTip="{DynamicResource UpdatesTip}"/>
+            <CheckBox x:Name="AutoUpdate" MinHeight="37" Content="{DynamicResource Updates}" ToolTip="{DynamicResource UpdatesTip}"/>
+            <Border Height="1" Background="#323444"/>
+            <CheckBox x:Name="UsageOptIn" MinHeight="37" Content="{DynamicResource JoinCount}" ToolTip="{DynamicResource CountTip}"/>
+            <Grid x:Name="LiveSummary" Visibility="Collapsed" Margin="0,8,0,9">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="{DynamicResource OnlineLabel}" FontWeight="SemiBold" FontSize="13"/>
+                <TextBlock x:Name="OnlineStamp" Margin="0,3,4,0" Style="{StaticResource Hint}"/>
+              </StackPanel>
+              <TextBlock x:Name="OnlineValue" Grid.Column="1" FontSize="22" FontWeight="SemiBold"
+                         VerticalAlignment="Center" Foreground="#78EDB4" Margin="4,0,3,0"/>
+            </Grid>
           </StackPanel>
         </Border>
         <Grid Margin="1,6,0,0">
