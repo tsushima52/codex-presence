@@ -93,6 +93,7 @@ namespace LocalPresence
             if (result.Started > 0)
             {
                 result.Info = data.Read(Format.Now);
+                if (result.Info.ActionTime < result.Started) result.Info.Action = ActionKind.Sleeping;
                 result.Line = Format.Line(result.Info);
             }
             return result;
@@ -164,6 +165,7 @@ namespace LocalPresence
         readonly Thread thread;
         readonly Action<Snapshot, int> notify;
         string applicationId;
+        ActivityMode mode;
         bool useKey, done, preview;
         int version;
         internal Worker(Action<Snapshot, int> onUpdate, bool visible = true)
@@ -182,12 +184,13 @@ namespace LocalPresence
                 if (applicationId == null) changed.Set();
             }
         }
-        internal int Change(string id, bool asset)
+        internal int Change(string id, bool asset, ActivityMode newMode = ActivityMode.Classic)
         {
             lock (gate)
             {
                 applicationId = id;
                 useKey = asset;
+                mode = newMode;
                 ++version;
                 changed.Set();
                 return version;
@@ -196,6 +199,7 @@ namespace LocalPresence
         void Run()
         {
             Telemetry data = null;
+            bool tracking = false;
             using (var rpc = new DiscordPipe())
             {
                 while (true)
@@ -203,10 +207,12 @@ namespace LocalPresence
                     int generation;
                     bool localKey, visible;
                     string id;
+                    ActivityMode selected;
                     lock (gate)
                     {
                         if (done) return;
                         id = applicationId;
+                        selected = mode;
                         localKey = useKey;
                         visible = preview;
                         generation = version;
@@ -222,7 +228,11 @@ namespace LocalPresence
                             changed.WaitOne();
                             continue;
                         }
-                        if (data == null) data = new Telemetry(Desktop.Home());
+                        if (data == null || tracking != (selected != ActivityMode.Classic))
+                        {
+                            tracking = selected != ActivityMode.Classic;
+                            data = new Telemetry(Desktop.Home(), tracking);
+                        }
                         state = Desktop.Capture(data);
                         if (state.Started <= 0) data = null;
                         lock (gate) { if (done) return; if (generation != version) continue; }
@@ -230,7 +240,8 @@ namespace LocalPresence
                         {
                             try
                             {
-                                state.Active = rpc.Publish(id, Desktop.Pid, state.Line, state.Started, localKey ? "codex_logo" : LogoUrl,
+                                state.Active = rpc.Publish(id, Desktop.Pid, state.Line, state.Started,
+                                    Activity.Image(selected, state.Info.Action, localKey), Activity.Details(selected, state.Info.Action),
                                     delegate
                                     {
                                         lock (gate) { if (done || generation != version) return false; }
@@ -252,7 +263,7 @@ namespace LocalPresence
                         if (generation != version) continue;
                     }
                     notify(state, generation);
-                    changed.WaitOne(state.Error != null ? 16000 : (state.Started > 0 ? 8000 : 3000));
+                    changed.WaitOne(state.Error != null ? 16000 : (state.Started > 0 ? (tracking ? 5000 : 8000) : 3000));
                 }
             }
         }

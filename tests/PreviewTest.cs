@@ -40,6 +40,8 @@ internal static class PreviewTest
             var app = new Application();
             var settings = new Settings(folder);
             Check(settings.SaveLanguage(false) && !settings.English, "Russian preference");
+            Check(settings.Actions == ActivityMode.Classic, "Activity details should be opt-in");
+            if (docs || live) Check(settings.SaveActions(ActivityMode.Animated), "Enable preview");
             var view = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
             var input = view.Part<TextBox>("IdInput");
             var toggle = view.Part<Button>("Power");
@@ -54,20 +56,49 @@ internal static class PreviewTest
             view.Part<TextBox>("IdInput").Text = "";
             view.Part<ComboBox>("LanguageBox").SelectedIndex = 0;
             Check(!settings.English && !File.Exists(Path.Combine(folder, "settings.txt")), "Language setting changed sharing");
-            var sample = new Reading { Model="GPT-6.3-Astra", Effort="Extra High", Speed="Standard", Week=100, LimitTime=Format.Now };
+            var sample = new Reading { Model="GPT-6.3-Astra", Effort="Extra High", Speed="Standard", Week=100,
+                LimitTime=Format.Now, Action=ActionKind.Coding };
             Check(Format.Line(sample) == "GPT-6.3-Astra - Extra High - Standard - week 100%", "Unexpected format");
             Check(Format.Timer(0, 8469) == "2:21:09" && Format.Timer(0, 90001) == "25:00:01", "Timer format");
-            var snapshot = live ? Desktop.Capture(new Telemetry(Desktop.Home())) : new Snapshot {
+            var snapshot = live ? Desktop.Capture(new Telemetry(Desktop.Home(),true)) : new Snapshot {
                 Started=Format.Now-8469, Info=sample,Line=Format.Line(sample)
             };
             Console.WriteLine("Desktop = " + snapshot.Started + " state = " + snapshot.Line);
             view.Display(snapshot);
+            Console.WriteLine("Activity preview: " + view.Part<TextBlock>("ActionLabel").Text);
+            if (!docs && !live)
+            {
+                Check(view.Part<TextBlock>("ActionLabel").Text == "Using Codex", "Classic label");
+                var opt = view.Part<CheckBox>("ShowActions");
+                opt.IsChecked = true;
+                opt.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+                Check(settings.Actions == ActivityMode.Animated &&
+                      view.Part<TextBlock>("ActionLabel").Text == Activity.Label(ActionKind.Coding),
+                      "Action text and motion enabled");
+                var animation = view.Part<CheckBox>("AnimateIcon");
+                animation.IsChecked = false;
+                animation.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+                Check(settings.Actions == ActivityMode.Text && view.Part<Image>("Logo").Source == view.Window.Icon,
+                      "Text only preserves classic icon");
+                animation.IsChecked = true;
+                animation.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+                foreach (var action in new[]{ActionKind.Thinking,ActionKind.Coding,ActionKind.Sleeping})
+                {
+                    snapshot.Info.Action = action;
+                    view.Display(snapshot);
+                    Check(view.Part<Image>("Logo").Source is WriteableBitmap,"Embedded GIF failed: " + action);
+                }
+                snapshot.Info.Action=ActionKind.Coding;
+                view.Display(snapshot);
+            }
             Check(view.Part<TextBlock>("Status").Text == "Предпросмотр","Should be private");
             foreach (int lang in new[] {0, 1})
             {
                 view.Part<ComboBox>("LanguageBox").SelectedIndex = lang;
                 Check(view.Part<TextBlock>("Status").Text == (lang == 0 ? "Предпросмотр" : "Preview"), "Preview status");
                 Check(view.Part<TextBlock>("Line").Text == snapshot.Line, "Language must not affect published state");
+                Check(view.Part<TextBlock>("ActionLabel").Text == Activity.Label(snapshot.Info.Action),
+                    "Language must not change the activity category");
                 if (docs)
                 {
                     Directory.CreateDirectory("docs");
@@ -112,6 +143,8 @@ internal static class PreviewTest
         {
             string language = Path.Combine(folder, "language.txt");
             if (File.Exists(language)) File.Delete(language);
+            string activity = Path.Combine(folder, "activity.txt");
+            if (File.Exists(activity)) File.Delete(activity);
             if (Directory.Exists(folder)) Directory.Delete(folder, false);
         }
     }

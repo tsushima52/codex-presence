@@ -29,7 +29,7 @@ namespace LocalPresence
             }
         }
 
-        bool WriteUpdateSetting(string name, string text)
+        bool WritePreference(string name, string text)
         {
             try
             {
@@ -45,11 +45,11 @@ namespace LocalPresence
         }
         internal bool SetAutoUpdate(bool enabled)
         {
-            return WriteUpdateSetting("updates.txt", enabled ? "auto" : "manual");
+            return WritePreference("updates.txt", enabled ? "auto" : "manual");
         }
         internal void CheckedVersion(string version)
         {
-            WriteUpdateSetting("last-check.txt", DateTime.UtcNow.ToString("o") + " " + version);
+            WritePreference("last-check.txt", DateTime.UtcNow.ToString("o") + " " + version);
         }
     }
 

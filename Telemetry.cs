@@ -14,6 +14,8 @@ namespace LocalPresence
         internal string Model, Effort, Speed;
         internal int? Week;
         internal long LimitTime, ResetAt;
+        internal ActionKind Action;
+        internal long ActionTime;
     }
 
     // The only retained session data are allowlisted labels, numeric usage and file cursors.
@@ -29,6 +31,7 @@ namespace LocalPresence
             @"\Agpt-(?:[4-9]|1[0-9])(?:\.[0-9]{1,2}|o)?(?:-(?:astra|sol|luna|codex|mini|nano|max|pro|spark|turbo)){0,2}\z",
             RegexOptions.CultureInvariant);
         readonly string home;
+        readonly bool trackActions;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = Head, RecursionLimit = 32 };
         readonly Dictionary<string, Cursor> cache = new Dictionary<string, Cursor>(StringComparer.OrdinalIgnoreCase);
 
@@ -38,9 +41,14 @@ namespace LocalPresence
             public bool Desktop, Main;
             public string Model, Effort, Speed;
             public int? Remaining;
+            public readonly ActivityTracker Activity = new ActivityTracker();
         }
 
-        internal Telemetry(string home) { this.home = home; }
+        internal Telemetry(string home, bool trackActions = false)
+        {
+            this.home = home;
+            this.trackActions = trackActions;
+        }
 
         static string Model(string raw)
         {
@@ -193,8 +201,15 @@ namespace LocalPresence
 
         void Observe(Cursor c, string line, bool first, long now)
         {
-            if (!first && (!c.Desktop || (line.IndexOf("turn_context", StringComparison.Ordinal) < 0 &&
-                                         line.IndexOf("rate_limits", StringComparison.Ordinal) < 0))) return;
+            if (!first)
+            {
+                if (!c.Desktop) return;
+                bool metrics = line.IndexOf("turn_context", StringComparison.Ordinal) >= 0 ||
+                               line.IndexOf("rate_limits", StringComparison.Ordinal) >= 0;
+                if (!metrics && (!trackActions || !c.Main ||
+                    (line.IndexOf("event_msg", StringComparison.Ordinal) < 0 &&
+                     line.IndexOf("response_item", StringComparison.Ordinal) < 0))) return;
+            }
             var obj = json.DeserializeObject(line) as Dictionary<string, object>;
             string type = Get(obj, "type") as string;
             var p = Get(obj, "payload") as Dictionary<string, object>;
@@ -215,6 +230,8 @@ namespace LocalPresence
             long ticks = time.UtcDateTime.Ticks;
             long stamp = (ticks - Epoch.Ticks) / TimeSpan.TicksPerSecond;
             if (stamp > now + 5 || stamp < now - WeekSeconds) return;
+            if (trackActions && c.Main && stamp >= now - 180)
+                c.Activity.Observe(ticks, type, p);
             if (type == "turn_context" && c.Main && ticks >= c.TurnTicks)
             {
                 c.TurnTicks = ticks;
@@ -265,6 +282,7 @@ namespace LocalPresence
                         string line = Encoding.UTF8.GetString(bytes, pos, end - pos);
                         Observe(c, line.TrimStart('\uFEFF'), start + pos == 0, now);
                     }
+                    catch (RegexMatchTimeoutException) { }
                     catch (ArgumentException) { }
                     catch (InvalidOperationException) { }
                     catch (FormatException) { }
@@ -334,6 +352,19 @@ namespace LocalPresence
                 if (preferTurn || result.Speed == null) result.Speed = turn.Speed ?? result.Speed;
             }
             if (result.Speed == null && result.Model != null) result.Speed = "Standard";
+            if (trackActions)
+            {
+                long now = Epoch.AddSeconds(nowUnix).Ticks;
+                // A background chat finishing must not hide another ongoing task.
+                var recent = cache.Values.Where(c => c.Main && c.Activity.Last > 0)
+                    .OrderByDescending(c => c.Activity.InProgress(now))
+                    .ThenByDescending(c => c.Activity.Last).FirstOrDefault();
+                if (recent != null)
+                {
+                    result.Action = recent.Activity.At(now);
+                    result.ActionTime = (recent.Activity.Last - Epoch.Ticks) / TimeSpan.TicksPerSecond;
+                }
+            }
             Cursor usage = cache.Values.Where(c => c.Desktop && c.UsageTicks >= floor)
                                        .OrderByDescending(c => c.UsageTicks).FirstOrDefault();
             if (usage != null && usage.Remaining.HasValue && usage.Reset > nowUnix)

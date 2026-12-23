@@ -16,7 +16,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.2.4.0")]
+[assembly: AssemblyVersion("1.2.5.0")]
 
 namespace LocalPresence
 {
@@ -75,6 +75,7 @@ namespace LocalPresence
             };
             english = settings.English;
             autoUpdate = settings.AutoUpdate;
+            activityMode = settings.Actions;
             LoadBody(id, key, restoreSharing, String.IsNullOrEmpty(id), false);
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += delegate { Clock(); };
@@ -83,6 +84,7 @@ namespace LocalPresence
             {
                 if (closing) return;
                 if (worker != null) worker.Preview(Window.IsVisible);
+                RenderActivity();
                 if (Window.IsVisible) { Clock(); timer.Start(); }
                 else { timer.Stop(); InstallOnMinimize(); }
             };
@@ -120,7 +122,8 @@ namespace LocalPresence
                 if (!saved) WarnSettings();
             };
             power = Part<Button>("Power");
-            Part<Image>("Logo").Source = Window.Icon;
+            if (animatedIcon != null) animatedIcon.Dispose();
+            animatedIcon = new AnimatedIcon(Part<Image>("Logo"), Window.Icon);
             Guide(guideVisible);
             useAsset.IsChecked = key;
             input.Text = id;
@@ -142,6 +145,7 @@ namespace LocalPresence
             power.Click += delegate { Toggle(); };
             SetPublishButton(sharingId != null);
             SetIconHelp(iconHelp);
+            BindActivity();
             BindUpdates();
             var language = Part<ComboBox>("LanguageBox");
             language.SelectionChanged += delegate
@@ -257,6 +261,7 @@ namespace LocalPresence
         internal void Display(Snapshot state)
         {
             latest = state;
+            RenderActivity();
             bool open = state.Started > 0;
             Part<StackPanel>("ClockPanel").Visibility = ShowIf(open);
             Part<Border>("Card").Opacity = state.Ready ? 1 : .68;
@@ -291,7 +296,7 @@ namespace LocalPresence
         void SetPublishButton(bool publish)
         {
             input.IsReadOnly = publish;
-            useAsset.IsEnabled = !publish;
+            useAsset.IsEnabled = !publish && activityMode != ActivityMode.Animated;
             power.Content = publish ? T("Скрыть из Discord", "Hide from Discord") : T("Показывать в Discord", "Show in Discord");
             power.Background = Paint(publish ? "#A73549" : "#5865F2");
         }
@@ -307,7 +312,7 @@ namespace LocalPresence
             SetPublishButton(publish);
             Status(publish ? T("Подключаюсь", "Connecting") : T("Отключаюсь", "Disconnecting"), "#AAB3D4");
             Notice(null);
-            generation = worker.Change(sharingId, useAsset.IsChecked == true);
+            generation = worker.Change(sharingId, useAsset.IsChecked == true, activityMode);
             if (!publish)
             {
                 resume.IsChecked = false;
@@ -353,6 +358,7 @@ namespace LocalPresence
             {
                 closing = true;
                 timer.Stop();
+                animatedIcon.Dispose();
                 updateTimer.Stop();
                 CancelCheck();
                 tray.Visible = false;
@@ -383,6 +389,8 @@ namespace LocalPresence
         {
             tray.Visible = true;
             if (restoreSharing) Toggle();
+            else if (activityMode != ActivityMode.Classic)
+                generation = worker.Change(null, useAsset.IsChecked == true, activityMode);
             StartUpdates();
         }
     }

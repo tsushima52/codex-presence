@@ -97,7 +97,8 @@ internal static class PipeTest
         Send(p, 1, new { cmd = "DISPATCH", evt = "READY", data = new { v = 1 } });
     }
 
-    static string Activity(Stream p, string state, int pid = Pid, long start = Start, string image = Image)
+    static string Activity(Stream p, string state, int pid = Pid, long start = Start, string image = Image,
+                           string details = "Using Codex")
     {
         Obj request = Request(p, 1);
         Keys(request, "cmd", "args", "nonce");
@@ -115,7 +116,7 @@ internal static class PipeTest
         Obj activity = (Obj)args["activity"];
         Keys(activity, "type", "details", "state", "timestamps", "assets");
         Check((int)activity["type"] == 0, "Type mismatch");
-        Check((string)activity["details"] == "Using Codex", "Details mismatch");
+        Check((string)activity["details"] == details, "Details mismatch");
         Check((string)activity["state"] == state, "State mismatch or duplicate update");
         var timestamps = (Obj)activity["timestamps"];
         Keys(timestamps, "start");
@@ -200,6 +201,30 @@ internal static class PipeTest
                     c.Publish(A, Pid, State2, Start + 500, "updated");
                     c.Clear(); c.Clear();
                 }, 2);
+
+            const string thinking = "🧠 Размышляет";
+            const string working = "🛠️ Working";
+            const string firstGif = "https://example.invalid/presence/thinking.gif";
+            const string secondGif = "https://example.invalid/presence/working.gif";
+            Test("Unicode details and GIF changes, fixed start, strict fields, no duplicates, restore default",
+                s => {
+                    Hello(s, A); Ready(s);
+                    Ack(s, Activity(s, State, Pid, Start, firstGif));
+                    Ack(s, Activity(s, State, Pid, Start, firstGif, thinking));
+                    Ack(s, Activity(s, State, Pid, Start, firstGif, working));
+                    Ack(s, Activity(s, State, Pid, Start, secondGif, working));
+                    Ack(s, Activity(s, State, Pid, Start, secondGif));
+                    Ack(s, Activity(s, null)); ExpectEof(s);
+                },
+                c => {
+                    c.Publish(A, Pid, State, Start, firstGif);
+                    Check(c.Publish(A, Pid, State, Start, firstGif, thinking, () => true), "Details-only update");
+                    Check(c.Publish(A, Pid, State, Start, firstGif, thinking, () => true), "Cached details");
+                    Check(c.Publish(A, Pid, State, Start, firstGif, working, () => true), "Changed emoji");
+                    Check(c.Publish(A, Pid, State, Start, secondGif, working, () => true), "GIF-only update");
+                    Check(c.Publish(A, Pid, State, Start, secondGif, () => true), "Default details restored");
+                    c.Clear();
+                });
 
             using (var revoked = new ManualResetEventSlim(false))
                 Test("revocation during delayed READY sends no activity",
@@ -304,7 +329,7 @@ internal static class PipeTest
                 c.Clear();
             }
             Console.WriteLine("PASS  local invalid ID, disconnected clear and absent mock server");
-            Console.WriteLine("PASS  11 isolated mock suites");
+            Console.WriteLine("PASS  12 isolated mock suites");
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex.ToString()); return 1; }

@@ -32,7 +32,7 @@ namespace LocalPresence
 
         private readonly string prefix;
         private Session current;
-        private string currentId, lastState, lastImage;
+        private string currentId, lastState, lastImage, lastDetails;
         private long lastStart;
         private int lastPid;
         private bool disposed;
@@ -53,6 +53,12 @@ namespace LocalPresence
         }
 
         internal bool Publish(string appId, int pid, string state, long startedUnix, string image, Func<bool> allowed)
+        {
+            return Publish(appId, pid, state, startedUnix, image, "Using Codex", allowed);
+        }
+
+        internal bool Publish(string appId, int pid, string state, long startedUnix, string image,
+                              string details, Func<bool> allowed)
         {
             try
             {
@@ -77,16 +83,17 @@ namespace LocalPresence
                 // consent before any nonempty activity can leave this process.
                 if (!allowed()) { Clear(); return false; }
                 if (lastPid == pid && lastState == state && lastStart == startedUnix
-                    && lastImage == image) return true;
+                    && lastImage == image && lastDetails == details) return true;
                 current.Activity(pid, new
                 {
-                    type = 0, details = "Using Codex", state = state,
+                    type = 0, details = details, state = state,
                     timestamps = new { start = startedUnix },
                     assets = new { large_image = image, large_text = "Codex" }
                 }, 2200);
                 lastPid = pid;
                 lastState = state;
                 lastImage = image;
+                lastDetails = details;
                 lastStart = startedUnix;
                 // If consent changed while waiting for the ACK, withdraw immediately.
                 if (!allowed()) { Clear(); return false; }
@@ -155,7 +162,7 @@ namespace LocalPresence
         {
             if (current != null) current.Close();
             current = null;
-            currentId = lastState = lastImage = null;
+            currentId = lastState = lastImage = lastDetails = null;
             lastPid = 0;
             lastStart = 0;
         }

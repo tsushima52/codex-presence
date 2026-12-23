@@ -125,7 +125,7 @@
             <Image x:Name="Logo" Width="108" Height="108" Margin="-4,-7,-3,-7" RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
               <TextBlock Text="Codex" FontWeight="Bold" FontSize="17"/>
-              <TextBlock Text="Using Codex" Margin="0,2,0,1" Foreground="#E3E4EA" FontSize="14"/>
+              <TextBlock x:Name="ActionLabel" FontFamily="Segoe UI, Segoe UI Emoji" Text="Using Codex" Margin="0,2,0,1" Foreground="#E3E4EA" FontSize="14"/>
               <TextBlock x:Name="Line" TextWrapping="Wrap" Foreground="#E3E4EA" FontSize="14"/>
               <StackPanel x:Name="ClockPanel" Orientation="Horizontal" Margin="0,5,0,0">
                 <Path Fill="#88DBAA" Stretch="Uniform" Width="16" Height="13" Margin="0,2,6,0"
@@ -139,7 +139,14 @@
       <Grid Margin="2,10,2,0">
         <TextBlock x:Name="Source" Style="{StaticResource Hint}" Text="Проверяю данные Codex…"/>
       </Grid>
-      <Grid Margin="0,17,0,7">
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <CheckBox x:Name="ShowActions" Content="Показывать действие Codex" Foreground="#E1E3F0" FontSize="13" VerticalContentAlignment="Center"
+                  ToolTip="Вместо Using Codex будет одна из десяти коротких подписей на английском. Команды, пути и сообщения не передаются."/>
+        <CheckBox x:Name="AnimateIcon" Content="Анимация значка" Grid.Column="1" Foreground="#E1E3F0" FontSize="13" VerticalContentAlignment="Center"
+                  ToolTip="Анимированный персонаж в Discord и предпросмотре. Выключи, чтобы вернуть обычный значок."/>
+      </Grid>
+      <Grid Margin="0,13,0,7">
         <TextBlock Text="Application ID" FontWeight="SemiBold" VerticalAlignment="Center"/>
         <Button x:Name="Help" Style="{StaticResource LinkButton}" Content="Где взять ID?" HorizontalAlignment="Right"/>
       </Grid>
@@ -179,7 +186,7 @@
         <CheckBox x:Name="AutoUpdate" Content="Обновлять автоматически" Foreground="#E1E3F0" FontSize="13"
                   HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center"
                   ToolTip="Codex Presence проверяет обновления на GitHub при запуске и затем каждые 6 часов.&#10;При установке возможен короткий перезапуск программы."/>
-        <TextBlock x:Name="BuildLabel" Grid.Column="1" Text="v1.2.4" Foreground="#A6AABC" FontSize="12"
+        <TextBlock x:Name="BuildLabel" Grid.Column="1" Text="v1.2.5" Foreground="#A6AABC" FontSize="12"
                    Margin="8,0,12,0" VerticalAlignment="Center"/>
         <Button x:Name="UpdateNow" Grid.Column="2" Style="{StaticResource LinkButton}" Content="Проверить"
                 AutomationProperties.Name="Проверить наличие обновлений" ToolTip="Проверить обновления на GitHub"/>
