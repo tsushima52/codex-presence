@@ -2,7 +2,9 @@
 
 <h1 align="center">Codex Discord Presence</h1>
 
-<p align="center">Покажи в Discord модель <strong>Codex Desktop</strong>, время сеанса и остаток недельного лимита.<br>Включи анимацию для 10 действий. Запросы и названия проектов останутся скрытыми.</p>
+<p align="center">Покажи в Discord модель Codex Desktop, время сеанса и остаток недельного лимита.<br>Включи анимацию для 10 действий. Запросы и названия проектов остаются скрытыми.</p>
+
+<p align="center"><strong>Вводить Application ID больше не нужно.</strong> В готовой версии для Windows значок Codex уже настроен.</p>
 
 <p align="center">
   <a href="https://github.com/tsushima52/codex-presence/releases/latest/download/CodexPresence.exe"><img src="images/download-ru.svg" width="234" alt="Скачать CodexPresence.exe для Windows"></a><br>
@@ -10,17 +12,17 @@
 </p>
 
 <p align="center">
-  <img src="images/v1.3.3/interface-ru.gif" width="478" alt="Codex Discord Presence 1.3.3 с предпросмотром карточки и настройкой общего значка."><br>
+  <img src="images/v1.3.3/quick-start-ru.gif" width="510" alt="Кнопка «Показывать в Discord» включает карточку Codex без ввода Application ID."><br>
   <sub><a href="images/demo.gif">Как выглядит карточка в Discord</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.3">Что нового в 1.3.3</a></sub>
 </p>
 
 ### Быстрый запуск
 
-1. Открой **Codex Desktop**, **Discord Desktop** и `CodexPresence.exe` на компьютере.
-2. В Discord открой **«Настройки пользователя» → «Конфиденциальность активности»** и включи **«Поделиться моей активностью»**.
-3. Проверь карточку на вкладке **«Активность»** и нажми **«Показывать в Discord»**.
+1. На компьютере открой **Codex Desktop**, **Discord** и скачанный `CodexPresence.exe`.
+2. Проверь, что в настройках Discord включено **«Поделиться моей активностью»**.
+3. Нажми **«Показывать в Discord»**. В правом верхнем углу карточки появится статус **«В Discord»**.
 
-В официальной сборке по умолчанию включён общий значок Codex. Вводить Application ID не нужно. При желании можно [использовать своё приложение Discord](guide.ru.md#свой-application-id).
+Создавать приложение в Developer Portal не нужно. При желании можно [использовать своё](guide.ru.md#свой-application-id).
 
 Зелёная точка отмечает число сеансов с активной карточкой Codex. **Участие включается автоматически** через 15 секунд показа уведомления в активном окне. Нажми **«Отключить»** в уведомлении или измени выбор позже в **«Настройках»**. [Какие данные получает счётчик](guide.ru.md#счётчик-онлайн)
 
