@@ -16,11 +16,11 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.3.0")]
 
 namespace LocalPresence
 {
-    internal sealed class Panel
+    internal sealed partial class Panel
     {
         internal readonly Window Window;
         internal T Part<T>(string name) where T : class { return (T)body.FindName(name); }
@@ -74,6 +74,7 @@ namespace LocalPresence
                 Width = Math.Min(616, SystemParameters.WorkArea.Width - 8), Icon = Bitmap("codex.png")
             };
             english = settings.English;
+            autoUpdate = settings.AutoUpdate;
             LoadBody(id, key, restoreSharing, String.IsNullOrEmpty(id), false);
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += delegate { Clock(); };
@@ -83,7 +84,7 @@ namespace LocalPresence
                 if (closing) return;
                 if (worker != null) worker.Preview(Window.IsVisible);
                 if (Window.IsVisible) { Clock(); timer.Start(); }
-                else timer.Stop();
+                else { timer.Stop(); InstallOnMinimize(); }
             };
         }
 
@@ -112,8 +113,10 @@ namespace LocalPresence
             };
             resume.Click += delegate
             {
-                if (sharingId == null || saveAfterAck) return;
-                saved = settings.Save(sharingId, useAsset.IsChecked == true, resume.IsChecked == true);
+                if (sharingId == null) return;
+                if (resume.IsChecked != true) saved = settings.DisableResume();
+                else if (saveAfterAck) return;
+                else saved = settings.Save(sharingId, useAsset.IsChecked == true, true);
                 if (!saved) WarnSettings();
             };
             power = Part<Button>("Power");
@@ -139,6 +142,7 @@ namespace LocalPresence
             power.Click += delegate { Toggle(); };
             SetPublishButton(sharingId != null);
             SetIconHelp(iconHelp);
+            BindUpdates();
             var language = Part<ComboBox>("LanguageBox");
             language.SelectionChanged += delegate
             {
@@ -314,7 +318,7 @@ namespace LocalPresence
 
         internal void Restore()
         {
-            if (closing) return;
+            if (closing || phase == Phase.Switching) return;
             Window.WindowState = WindowState.Normal;
             Window.Show();
             Window.Activate();
@@ -323,7 +327,7 @@ namespace LocalPresence
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
 
-        internal void Start()
+        internal void Start(bool preparing = false)
         {
             Window.SourceInitialized += delegate
             {
@@ -342,13 +346,15 @@ namespace LocalPresence
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("Exit", null, delegate { Window.Close(); });
             tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),
-                Text = "Codex Presence", ContextMenuStrip = menu, Visible = true };
+                Text = "Codex Presence", ContextMenuStrip = menu, Visible = !preparing };
             tray.MouseClick += delegate(object sender, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) Restore(); };
             UpdateTrayLabels();
             Window.Closed += delegate
             {
                 closing = true;
                 timer.Stop();
+                updateTimer.Stop();
+                CancelCheck();
                 tray.Visible = false;
                 tray.Dispose();
                 menu.Dispose();
@@ -370,7 +376,14 @@ namespace LocalPresence
                     Display(state);
                 }));
             }, Window.IsVisible);
+            if (!preparing) BeginSession();
+        }
+
+        internal void BeginSession()
+        {
+            tray.Visible = true;
             if (restoreSharing) Toggle();
+            StartUpdates();
         }
     }
 
@@ -381,34 +394,56 @@ namespace LocalPresence
         {
             bool watch = Array.IndexOf(args, Startup.Argument) >= 0;
             bool silent = watch || Array.IndexOf(args, "--tray") >= 0;
+            bool handoff = args.Length >= 2 && args[0] == Upgrade.Switch;
             bool owner;
             using (var gate = new Mutex(true, @"Local\CodexLocalPresence.3e029484", out owner))
             using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\CodexLocalPresence.Open.3e029484"))
             {
-                if (!owner) { if (!silent) wake.Set(); return; }
-                bool show = !silent;
-                if (watch) show = Startup.WaitForCodex(wake, Desktop.Started, 3000);
-                RunPanel(wake, show);
-                gate.ReleaseMutex();
+                if (!owner && !handoff) { if (!silent) wake.Set(); return; }
+                try
+                {
+                    if (handoff && owner) return;
+                    bool show = watch ? Startup.WaitForCodex(wake, Desktop.Started, 3000) : !silent;
+                    var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                    Panel panel;
+                    try
+                    {
+                        bool useKey, resume;
+                        var settings = new Settings();
+                        string id = settings.Load(out useKey, out resume);
+                        panel = new Panel(id, useKey, resume, settings);
+                        app.MainWindow = panel.Window;
+                        panel.Start(handoff);
+                        if (handoff) panel.Window.ApplyTemplate();
+                    }
+                    catch (Exception) { if (handoff) return; throw; }
+                    RegisteredWaitHandle registered = null;
+                    app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate
+                    {
+                        // XAML, tray resources and event loop have initialized. Wait for
+                        // the old app to release the instance lock before starting RPC.
+                        if (handoff)
+                        {
+                            if (Upgrade.ConfirmStart(args[1]))
+                            {
+                                try { owner = gate.WaitOne(12000); }
+                                catch (AbandonedMutexException) { owner = true; }
+                            }
+                            if (!owner) { panel.Window.Close(); return; }
+                            panel.BeginSession();
+                        }
+                        registered = ThreadPool.RegisterWaitForSingleObject(wake, delegate
+                        {
+                            if (!app.Dispatcher.HasShutdownStarted) app.Dispatcher.BeginInvoke(new Action(panel.Restore));
+                        }, null, -1, false);
+                        if (show) panel.Restore();
+                    }));
+                    try { app.Run(); }
+                    finally { if (registered != null) registered.Unregister(null); }
+                }
+                finally { if (owner) gate.ReleaseMutex(); }
             }
         }
 
-        static void RunPanel(EventWaitHandle wake, bool show)
-        {
-                var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                bool useKey, resume;
-                var settings = new Settings();
-                string id = settings.Load(out useKey, out resume);
-                var panel = new Panel(id, useKey, resume, settings);
-                app.MainWindow = panel.Window;
-                panel.Start();
-                var registered = ThreadPool.RegisterWaitForSingleObject(wake, delegate
-                {
-                    if (!app.Dispatcher.HasShutdownStarted) app.Dispatcher.BeginInvoke(new Action(panel.Restore));
-                }, null, -1, false);
-                if (show) panel.Restore();
-                app.Run();
-                registered.Unregister(null);
-        }
     }
 }

@@ -19,6 +19,10 @@ SHA256SUMS.txt
 # Personal settings and Codex session data
 settings.txt
 language.txt
+updates.txt
+last-check.txt
+*.download
+*.previous
 .env*
 .codex/
 *.jsonl

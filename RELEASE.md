@@ -1,19 +1,23 @@
 ## English
 
-Download **CodexPresence.exe** for Windows 10/11 x64. Open the app, switch between EN and RU, and follow the setup guide. Use your own Discord Application ID. No bot token or administrator access is required.
+**Codex Presence 1.2.3** adds optional automatic updates for Windows 10/11 x64.
 
-- Preview the model, reasoning level, speed, remaining weekly allowance and session timer.
-- Keep project names and file paths off the card.
-- Choose whether to start in the tray with Codex and resume sharing.
+Download **CodexPresence.exe**. If upgrading from 1.2.0, exit from the tray and replace the old file in its original folder. Your ID, language, sharing preferences and startup shortcut are preserved.
 
-[Setup and privacy](https://github.com/tsushima52/codex-presence/blob/v1.2.0/README.md) · The executable is unsigned. Its SHA-256 checksum is in **SHA256SUMS.txt**.
+- Turn on **Update automatically** to check GitHub at startup and every six hours.
+- Use **Check now** for a manual check. Automatic installation runs in the tray.
+- The updater verifies the release against GitHub Actions and restores the previous executable if the new process fails its startup check.
+
+[Setup and privacy](https://github.com/tsushima52/codex-presence/blob/v1.2.3/README.md) · Unsigned binary · SHA-256 in **SHA256SUMS.txt**.
 
 ## Русский
 
-Скачай **CodexPresence.exe** для Windows 10/11 x64. Открой программу, выбери RU или EN и следуй инструкции. Понадобится свой Discord Application ID. Токен бота и права администратора не нужны.
+В **Codex Presence 1.2.3** появилось автообновление для Windows 10/11 x64.
 
-- В предпросмотре видны модель, уровень рассуждений, скорость, остаток недельного лимита и таймер.
-- Название проекта и пути к файлам в карточку не попадают.
-- Запуск в трее вместе с Codex и автоматическое возобновление показа включаются отдельно.
+Скачай **CodexPresence.exe**. Если переходишь с 1.2.0, выйди через меню в трее и замени прежний файл в той же папке. ID, язык, настройки показа и ярлык автозагрузки сохранятся.
 
-[Настройка и приватность](https://github.com/tsushima52/codex-presence/blob/v1.2.0/README.ru.md) · Файл без цифровой подписи. Контрольная сумма SHA-256 находится в **SHA256SUMS.txt**.
+- Включи **«Обновлять автоматически»** для проверки GitHub при запуске и раз в 6 часов.
+- Для ручной проверки есть кнопка **«Проверить»**. Автоматическая установка выполняется в трее.
+- Утилита сверяет релиз со сборкой GitHub Actions и возвращает прежний файл при сбое проверки запуска новой версии.
+
+[Настройка и приватность](https://github.com/tsushima52/codex-presence/blob/v1.2.3/README.ru.md) · Файл без цифровой подписи · SHA-256 в **SHA256SUMS.txt**.

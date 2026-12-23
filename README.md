@@ -34,6 +34,16 @@ Use **Minimize to tray** to keep sharing. Click the tray icon to reopen settings
 
 Closing Codex removes the card. If sharing is still enabled in the running utility, reopening Codex brings it back. The timer follows the Codex process, so restarting Codex Presence alone keeps the elapsed time.
 
+## Updates
+
+Version **1.2.3** introduces automatic updates. If you have 1.2.0, exit from the tray and replace the old executable once, keeping the same name and folder. Your existing settings and startup shortcut will continue to work.
+
+Enable **Update automatically** to check GitHub at startup and every six hours. This is optional and off by default. You can also use **Check now** and then **Install**. Automatic installation waits until the app is in the tray. Unsaved connection settings or a temporary sharing session can defer a restart. In that case, finish setup or hide your activity first.
+
+Only newer stable releases from this repository are eligible. The updater checks the publishing account, successful GitHub Actions build, SHA-256 digest, file size, product and version. These checks rely on GitHub and HTTPS. The executable has no independent publisher signature. GitHub receives ordinary web requests without the Discord ID, Codex data or login tokens.
+
+Keep the executable in a writable folder on a local disk and run it without elevation. The app keeps the previous executable beside it with the suffix `.previous`. It restores the previous file if the new process fails its startup check. The update setting and last successful check are stored locally in `updates.txt` and `last-check.txt`. A failed check leaves the current app running. Automatic checks retry after 30 minutes. If build metadata is unavailable, you can still download a release manually.
+
 ## Privacy
 
 If you run several Discord clients, the first available local connection is used. Check the active Discord account before sharing. After switching Codex accounts, wait for a fresh usage report.

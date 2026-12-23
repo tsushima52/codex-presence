@@ -174,6 +174,18 @@
                   Content="Resume sharing in Discord"
                   ToolTip="After the first successful connection, sharing resumes when the app starts. “Hide from Discord” turns this option off."/>
       </Grid>
+      <Grid Margin="0,5,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <CheckBox x:Name="AutoUpdate" Content="Update automatically" Foreground="#E1E3F0" FontSize="13"
+                  HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                  ToolTip="Codex Presence checks GitHub for updates at startup and every 6 hours after that.&#10;The app may briefly restart to install an update."/>
+        <TextBlock x:Name="BuildLabel" Grid.Column="1" Text="v1.2.3" Foreground="#A6AABC" FontSize="12"
+                   Margin="8,0,12,0" VerticalAlignment="Center"/>
+        <Button x:Name="UpdateNow" Grid.Column="2" Style="{StaticResource LinkButton}" Content="Check now"
+                AutomationProperties.Name="Check for updates" ToolTip="Check GitHub for updates"/>
+      </Grid>
+      <TextBlock x:Name="UpdateStatus" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                 Margin="0,3,0,0" Visibility="Collapsed"/>
       <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="#FFCD83" Margin="0,10,0,0" Visibility="Collapsed"/>
       <Grid Margin="0,16,0,0">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="126"/></Grid.ColumnDefinitions>
