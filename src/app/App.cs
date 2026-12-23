@@ -16,7 +16,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.3.2.0")]
+[assembly: AssemblyVersion("1.3.3.0")]
 
 namespace LocalPresence
 {
@@ -64,9 +64,12 @@ namespace LocalPresence
         static Brush Paint(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
         static Visibility ShowIf(bool value) { return value ? Visibility.Visible : Visibility.Collapsed; }
 
-        internal Panel(string id, bool key, bool restore = false, Settings storage = null, Startup startupLink = null)
+        internal Panel(string id, bool key, bool restore = false, Settings storage = null, Startup startupLink = null,
+                       string packageId = null)
         {
             settings = storage ?? new Settings();
+            bundled = packageId ?? DiscordIdentity.Bundled;
+            if (!Format.ValidId(bundled)) bundled = "";
             startup = startupLink ?? new Startup();
             restoreSharing = restore && Format.ValidId(id);
             Window = new Window {
@@ -130,14 +133,13 @@ namespace LocalPresence
                 if (sharingId == null) return;
                 if (resume.IsChecked != true) saved = settings.DisableResume();
                 else if (saveAfterAck) return;
-                else saved = settings.Save(sharingId, useAsset.IsChecked == true, true);
+                else saved = SaveConnected(true);
                 if (!saved) WarnSettings();
             };
             power = Part<Button>("Power");
             animatedIcon = new AnimatedIcon(Part<Image>("Logo"), Window.Icon);
             Guide(false);
-            useAsset.IsChecked = key;
-            input.Text = id;
+            BindIdentity(id, key);
             input.TextChanged += delegate { Validate(); };
             input.GotKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#8C9CFF"); };
             input.LostKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#3F455C"); };
@@ -206,14 +208,6 @@ namespace LocalPresence
             SlidePage(preferences);
         }
 
-        void ShowConnection()
-        {
-            var panel = Part<StackPanel>("Connection");
-            panel.Visibility = ShowIf(settingsOpen || (sharingId == null && input.Text.Trim() != savedId));
-            panel.Margin = settingsOpen ? new Thickness(0) : new Thickness(0, 9, 0, 0);
-            Part<TextBlock>("Locked").Visibility = ShowIf(sharingId != null);
-        }
-
         void SetIconHelp(bool show)
         {
             Part<StackPanel>("IconGuide").Visibility = ShowIf(show);
@@ -256,7 +250,7 @@ namespace LocalPresence
         void Validate()
         {
             Part<TextBlock>("Placeholder").Visibility = ShowIf(input.Text.Length == 0);
-            power.IsEnabled = sharingId != null || Format.ValidId(input.Text.Trim());
+            power.IsEnabled = sharingId != null || Format.ValidId(EffectiveId);
             if (sharingId == null && saved)
                 Notice(input.Text.Length > 0 && !power.IsEnabled ? T("Нужны только 17–20 цифр Application ID. Не вставляй токен.", "Enter 17–20 digits from the Application ID. Never paste a token.") : null);
         }
@@ -343,7 +337,7 @@ namespace LocalPresence
         {
             input.IsReadOnly = publish;
             ShowConnection();
-            useAsset.IsEnabled = !publish && activityMode != ActivityMode.Animated;
+            useAsset.IsEnabled = !publish && !Shared && activityMode != ActivityMode.Animated;
             power.Content = publish ? T("Скрыть из Discord", "Hide from Discord") : T("Показывать в Discord", "Show in Discord");
             power.Tag = publish ?
                 "M2,2 L16,16 M4,5 Q2,7 1,9 Q5,16 12,13 M7,4 Q13,2 17,9 L15,12 M7,8 A2.4,2.4 0 0 0 10,11" :
@@ -357,8 +351,8 @@ namespace LocalPresence
         void Toggle()
         {
             bool publish = sharingId == null;
-            if (publish && !Format.ValidId(input.Text.Trim())) return;
-            sharingId = publish ? input.Text.Trim() : null;
+            if (publish && !Format.ValidId(EffectiveId)) return;
+            sharingId = publish ? EffectiveId : null;
             saveAfterAck = publish;
             saved = true;
             if (publish)
@@ -369,7 +363,7 @@ namespace LocalPresence
             SetPublishButton(publish);
             Status(publish ? T("Подключаюсь", "Connecting") : T("Отключаюсь", "Disconnecting"), "#AAB3D4");
             Notice(null);
-            generation = worker.Change(sharingId, useAsset.IsChecked == true, activityMode);
+            generation = worker.Change(sharingId, EffectiveAsset, activityMode);
             if (!publish)
             {
                 usage.Pause();
@@ -436,8 +430,7 @@ namespace LocalPresence
                     else usage.Pause();
                     if (state.Active && saveAfterAck)
                     {
-                        saved = settings.Save(sharingId, useAsset.IsChecked == true, resume.IsChecked == true);
-                        if (saved) savedId = sharingId;
+                        saved = SaveConnected(resume.IsChecked == true);
                         saveAfterAck = false;
                         if (!saved) WarnSettings();
                     }
@@ -453,7 +446,7 @@ namespace LocalPresence
             if (usage.Enabled) generation = worker.SetCounting(true);
             if (restoreSharing) Toggle();
             else if (activityMode != ActivityMode.Classic)
-                generation = worker.Change(null, useAsset.IsChecked == true, activityMode);
+                generation = worker.Change(null, EffectiveAsset, activityMode);
             StartUpdates();
             liveStarted = true;
             SyncLiveView();

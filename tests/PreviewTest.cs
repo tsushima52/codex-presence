@@ -13,10 +13,20 @@ namespace LocalPresence
     {
         internal void SimulateSharing(Snapshot sample)
         {
-            sharingId = input.Text;
+            sharingId = EffectiveId;
             SetPublishButton(true);
             sample.Active = true;
             Display(sample);
+        }
+
+        internal bool CanUpdate { get { return CanRestart(); } }
+        internal bool UsesKey { get { return EffectiveAsset; } }
+        internal bool WouldResume { get { return restoreSharing; } }
+
+        internal bool ConfirmFixture()
+        {
+            SimulateSharing(new Snapshot());
+            return SaveConnected(resume.IsChecked == true);
         }
 
         internal void CheckHiddenNotice()
@@ -68,6 +78,90 @@ internal static class PreviewTest
         using (var dst = new FileStream(file, FileMode.Create)) encoder.Save(dst);
     }
 
+    static void CheckSharedIcon(string folder)
+    {
+        const string packaged = "1111111111111111111";
+        const string original = "2222222222222222222";
+        string primary = Path.Combine(folder, "settings.txt");
+        string backup = Path.Combine(folder, "personal-app.txt");
+        var prefs = new Settings(folder);
+        var shortcut = new Startup(folder, "CodexPresence.exe");
+        Func<LocalPresence.Panel> open = delegate {
+            bool asset, resume;
+            string saved = prefs.Load(out asset, out resume);
+            return new LocalPresence.Panel(saved, asset, resume, prefs, shortcut, packaged);
+        };
+        try
+        {
+            var first = open();
+            var app = first.Part<CheckBox>("SharedApp");
+            Check(first.EffectiveId == packaged && first.Part<Button>("Power").IsEnabled &&
+                  app.IsChecked == true && first.Part<StackPanel>("Connection").Visibility == Visibility.Collapsed &&
+                  first.Part<StackPanel>("PersonalApp").Visibility == Visibility.Collapsed &&
+                  !first.WouldResume && first.CanUpdate && !File.Exists(primary),
+                  "First launch must be ready without an ID, preview only");
+            first.Part<RadioButton>("SettingsTab").IsChecked = true;
+            app.IsChecked = false;
+            app.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            Check(first.EffectiveId == "" && !first.Part<Button>("Power").IsEnabled && !first.CanUpdate,
+                  "Manual mode requires an ID and blocks restart during edits");
+            first.Part<TextBox>("IdInput").Text = "bad-id";
+            Check(!first.Part<Button>("Power").IsEnabled, "Malformed personal ID must not fall back silently");
+            app.IsChecked = true;
+            app.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            Check(first.EffectiveId == packaged && first.Part<Button>("Power").IsEnabled &&
+                  !File.Exists(primary), "Shared mode ignores drafts");
+            var fresh = open();
+            Check(fresh.ConfirmFixture() && !File.Exists(backup), "Empty profile saves a confirmed common ID");
+            bool key, restore;
+            Check(prefs.Load(out key, out restore) == packaged && !restore && !key, "Manual first share stays manual");
+
+            File.WriteAllLines(primary, new[] { original, "codex_logo" });
+            var legacy = open();
+            Check(!legacy.WouldResume && legacy.EffectiveId == packaged && !legacy.UsesKey &&
+                  !File.Exists(backup), "Two-line legacy migration must wait for a click");
+            Check(prefs.Save(original, true, true), "Set up an existing personal ID");
+            var migrated = open();
+            Check(migrated.WouldResume && migrated.EffectiveId == packaged && !migrated.UsesKey &&
+                  migrated.Part<TextBox>("IdInput").Text == original && !File.Exists(backup),
+                  "Resume with common ID, never use another app's asset");
+            Directory.CreateDirectory(backup);
+            Check(!prefs.SaveConnected(packaged, packaged, false, true) &&
+                  prefs.Load(out key, out restore) == original && key && restore,
+                  "Do not replace a personal ID when its backup cannot be saved");
+            Directory.Delete(backup, false);
+            Check(migrated.ConfirmFixture() && migrated.CanUpdate &&
+                  !migrated.Part<CheckBox>("SharedApp").IsEnabled, "Confirm and lock the shared app during sharing");
+            Check(prefs.Load(out key, out restore) == packaged && restore && !key &&
+                  prefs.ReadPersonal(out key) == original && key, "Preserve the previous ID and its asset");
+            Check(prefs.DisableResume(), "Hide revokes automatic sharing");
+            var again = open();
+            Check(!again.WouldResume && again.EffectiveId == packaged && again.CanUpdate,
+                  "Shared choice and manual start survive restart");
+            again.Part<RadioButton>("SettingsTab").IsChecked = true;
+            var own = again.Part<CheckBox>("SharedApp");
+            own.IsChecked = false;
+            own.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            Check(again.EffectiveId == original && again.UsesKey && !again.CanUpdate &&
+                  again.Part<StackPanel>("PersonalApp").Visibility == Visibility.Visible,
+                  "Turning off the common icon restores the personal ID and asset");
+            Check(again.ConfirmFixture(), "Confirm a personal application");
+            var personal = open();
+            Check(personal.EffectiveId == original && personal.UsesKey && !personal.WouldResume && personal.CanUpdate,
+                  "Remember the personal option after restart");
+            File.WriteAllLines(primary, new[] { "bad-id", "url", "resume" });
+            var corrupt = open();
+            Check(!corrupt.WouldResume && corrupt.EffectiveId == packaged, "Backup never grants auto-share");
+            Console.WriteLine("Shared application, migration, personal icon and restart checks OK");
+        }
+        finally
+        {
+            File.Delete(primary);
+            if (Directory.Exists(backup)) Directory.Delete(backup, false);
+            else File.Delete(backup);
+        }
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -79,6 +173,7 @@ internal static class PreviewTest
             var app = new Application();
             var settings = new Settings(folder);
             Check(settings.SaveLanguage(false) && !settings.English, "Russian preference");
+            CheckSharedIcon(folder);
             Check(settings.Actions == ActivityMode.Classic, "Activity details should be opt-in");
             if (docs || live) Check(settings.SaveActions(ActivityMode.Animated), "Enable preview");
             var view = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));

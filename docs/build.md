@@ -13,6 +13,16 @@ Run from the repository root. Both commands produce `bin\CodexPresence.exe` usin
 .\src\build.ps1 -Tests
 ```
 
+### Discord Application ID
+
+Without `DISCORD_APPLICATION_ID`, the build uses manual ID entry. For a shared icon in your own build, set this environment variable outside the repository to your application’s numeric ID from the [Discord Developer Portal](https://discord.com/developers/applications). Set **General Information → App Icon** for the voice channel icon. The `codex_logo` asset affects only the profile card.
+
+Без `DISCORD_APPLICATION_ID` сборка работает с ручным вводом ID. Чтобы добавить общий значок в свою сборку, задай вне репозитория переменную окружения с числовым ID своего приложения из [Discord Developer Portal](https://discord.com/developers/applications). Значок для голосового канала задаётся в **General Information → App Icon**. Картинка `codex_logo` относится только к карточке профиля.
+
+The official workflow supplies `DISCORD_APPLICATION_ID` through a GitHub Actions secret. The ID is visible in the compiled app. Never use a token or client secret here.
+
+При официальной сборке GitHub Actions передаёт `DISCORD_APPLICATION_ID` через секрет репозитория. Сам ID доступен в готовом приложении. Не подставляй токен или Client Secret.
+
 | Folder | Contents | Содержимое |
 | --- | --- | --- |
 | [src/app](../src/app/) | Window, tray and language | Окно, трей и язык |
@@ -25,9 +35,9 @@ Run from the repository root. Both commands produce `bin\CodexPresence.exe` usin
 <details>
 <summary>Preview images and animations · Скриншоты и анимации</summary>
 
-After the tests, run `.\bin\PreviewTest.exe --docs` for screenshots with sample data. The README uses `activity-en.png`, `activity-ru.png`, `settings-en.png` and `settings-ru.png` in [docs/images](images/). The build embeds the existing GIFs. To redraw them, run `python src/assets/art/render.py` with Pillow, NumPy and skia-python.
+After the tests, run `.\bin\PreviewTest.exe --docs` for screenshots with sample data. The guides use the Activity and Settings PNGs in [docs/images/v1.3.3](images/v1.3.3/). Each README uses its own interface GIF. The build embeds the existing mascot GIFs. To redraw them, run `python src/assets/art/render.py` with Pillow, NumPy and skia-python.
 
-После тестов запусти `.\bin\PreviewTest.exe --docs` для скриншотов на демонстрационных данных. В README используются четыре изображения из [docs/images](images/) для двух вкладок на двух языках. В программу встраиваются готовые GIF. Для их перерисовки есть `python src/assets/art/render.py` с библиотеками Pillow, NumPy и skia-python.
+После тестов запусти `.\bin\PreviewTest.exe --docs` для скриншотов на демонстрационных данных. В справке используются PNG обеих вкладок из [docs/images/v1.3.3](images/v1.3.3/), в README — GIF интерфейса на соответствующем языке. В программу встраиваются готовые анимации персонажа. Для их перерисовки есть `python src/assets/art/render.py` с библиотеками Pillow, NumPy и skia-python.
 
 </details>
 

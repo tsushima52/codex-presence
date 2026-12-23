@@ -206,15 +206,7 @@ namespace LocalPresence
         internal bool Save(string id, bool key, bool resume)
         {
             if (!Format.ValidId(id)) return false;
-            try
-            {
-                var dir = Directory.CreateDirectory(Folder);
-                if ((dir.Attributes & FileAttributes.ReparsePoint) != 0 ||
-                    (File.Exists(FileName) && (File.GetAttributes(FileName) & FileAttributes.ReparsePoint) != 0)) return false;
-                File.WriteAllLines(FileName, new[] { id, key ? "codex_logo" : "url", resume ? "resume" : "manual" }, Encoding.ASCII);
-                return true;
-            }
-            catch (Exception) { return false; }
+            return WriteConnection(FileName, new[] { id, key ? "codex_logo" : "url", resume ? "resume" : "manual" });
         }
         internal bool DisableResume()
         {

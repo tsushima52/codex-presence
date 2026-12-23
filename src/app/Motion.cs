@@ -30,7 +30,7 @@ namespace LocalPresence
 
         void BindMotion()
         {
-            foreach (var name in new[] { "ShowActions", "AnimateIcon", "UseAsset", "AutoStart",
+            foreach (var name in new[] { "ShowActions", "AnimateIcon", "UseAsset", "SharedApp", "AutoStart",
                                          "Resume", "AutoUpdate", "UsageOptIn" })
             {
                 var box = Part<CheckBox>(name);

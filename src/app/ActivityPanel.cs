@@ -54,7 +54,7 @@ namespace LocalPresence
             {
                 // A custom Discord asset stays in use until animation is explicitly enabled.
                 var mode = show.IsChecked == true ?
-                    (useAsset.IsChecked == true ? ActivityMode.Text : ActivityMode.Animated) : ActivityMode.Classic;
+                    (EffectiveAsset ? ActivityMode.Text : ActivityMode.Animated) : ActivityMode.Classic;
                 ChangeActivity(mode);
             };
             animate.Click += delegate
@@ -73,8 +73,8 @@ namespace LocalPresence
             Part<CheckBox>("ShowActions").IsChecked = activityMode != ActivityMode.Classic;
             Part<CheckBox>("AnimateIcon").IsEnabled = activityMode != ActivityMode.Classic;
             Part<CheckBox>("AnimateIcon").IsChecked = activityMode == ActivityMode.Animated;
-            useAsset.IsEnabled = sharingId == null && activityMode != ActivityMode.Animated;
-            if (worker != null) generation = worker.Change(sharingId, useAsset.IsChecked == true, activityMode);
+            useAsset.IsEnabled = sharingId == null && !Shared && activityMode != ActivityMode.Animated;
+            if (worker != null) generation = worker.Change(sharingId, EffectiveAsset, activityMode);
             RenderActivity();
         }
 

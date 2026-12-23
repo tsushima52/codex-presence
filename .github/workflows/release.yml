@@ -36,7 +36,12 @@ jobs:
 
       - name: Build and test without external packages
         shell: pwsh
+        env:
+          DISCORD_APPLICATION_ID: ${{ secrets.DISCORD_APPLICATION_ID }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:DISCORD_APPLICATION_ID)) {
+            throw 'Configure the DISCORD_APPLICATION_ID release secret before publishing.'
+          }
           $report = [Collections.Generic.List[string]]::new()
           try {
             .\src\build.ps1 -Tests | ForEach-Object {
@@ -49,6 +54,15 @@ jobs:
             Write-Output "::error title=Build or test failure::$($_.Exception.Message) | $diagnostic"
             throw
           }
+
+          # Verify the packaged resource without launching Discord or printing the ID.
+          $app = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Resolve-Path 'bin/CodexPresence.exe').Path))
+          $stream = $app.GetManifestResourceStream('DiscordApplicationId.txt')
+          if (!$stream) { throw 'Discord application ID resource is missing.' }
+          $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::ASCII)
+          try {
+            if ($reader.ReadToEnd() -cne $env:DISCORD_APPLICATION_ID) { throw 'Unexpected Discord application ID resource.' }
+          } finally { $reader.Dispose() }
 
       - name: Test online session expiry and private counts offline
         shell: pwsh

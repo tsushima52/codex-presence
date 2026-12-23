@@ -10,15 +10,17 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/v1.3.2/interface-en.gif" width="478" alt="Codex Presence in English. The demo toggles icon animation and switches between Activity and Settings."><br>
-  <sub><a href="docs/images/demo.gif">See the Discord card</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.2">What’s new in 1.3.2</a></sub>
+  <img src="docs/images/v1.3.3/interface-en.gif" width="478" alt="Codex Discord Presence 1.3.3 with the Activity preview and shared icon setting."><br>
+  <sub><a href="docs/images/demo.gif">See the Discord card</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.3">What’s new in 1.3.3</a></sub>
 </p>
 
 ### Quick setup
 
 1. Open **Codex Desktop**, **Discord Desktop** and `CodexPresence.exe`.
-2. Create an app named **Codex** in the [Discord Developer Portal](https://discord.com/developers/applications). Copy the **Application ID** from **General Information**.
-3. Enable **Share my activity** in Discord. Paste the ID on the **Activity** tab and click **Show in Discord**.
+2. In Discord, turn on **Share my activity** under **User Settings → Activity Privacy**.
+3. Check the preview on **Activity** and click **Show in Discord**.
+
+The official download uses a shared Codex icon by default. No Application ID to enter. [Use your own Discord app](docs/guide.md#personal-application-id) if you prefer.
 
 The green dot shows how many sessions are sharing a Codex card. **Counting starts automatically** after 15 seconds with the notice visible in the active window. Choose **Turn off** there or later in **Settings**. [What the counter sends](docs/guide.md#online-count)
 

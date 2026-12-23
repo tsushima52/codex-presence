@@ -21,6 +21,9 @@ namespace LocalPresence
                 "Show what Codex is doing instead of Using Codex. Commands, paths and messages stay private.");
             r["Animation"] = T("Анимация", "Animation");
             r["AnimationTip"] = T("Анимировать значок при включённых действиях Codex.", "Animate the icon when Codex actions are on.");
+            r["SharedIconLabel"] = T("Общий значок Codex", "Shared Codex icon");
+            r["SharedIconTip"] = T("Готовое приложение Codex в Discord. Свой Application ID можно выбрать после остановки показа.",
+                "Use the built-in Codex app for Discord. Hide your activity to switch to a personal Application ID.");
             r["Placeholder"] = T("Вставь 17–20 цифр из Discord Developer Portal", "Paste 17–20 digits from the Discord Developer Portal");
             r["LockedTip"] = T("Скрой активность для смены ID", "Hide activity to edit the ID");
             r["Steps"] = T("1. Создай приложение Codex через New Application.\n" +
@@ -29,8 +32,8 @@ namespace LocalPresence
                 "1. Click New Application and name it Codex.\n" +
                 "2. Copy the Application ID from General Information.\n" +
                 "3. Enable activity sharing in Discord.\nYou never need a password or token here.");
-            r["IconSteps"] = T("Скрой активность и выключи анимацию. Загрузи PNG в Rich Presence → Art Assets под именем codex_logo. Сохрани изменения, включи codex_logo ниже и возобнови показ.",
-                "Hide your activity and turn off animation. Upload the PNG as codex_logo in Rich Presence → Art Assets. Save, enable codex_logo below and share again.");
+            r["IconSteps"] = T("Для голосового канала задай App Icon в General Information. Для статичной картинки в карточке скрой активность и выключи анимацию. Загрузи PNG в Rich Presence → Art Assets под именем codex_logo. Сохрани изменения, включи codex_logo ниже и возобнови показ.",
+                "For the voice channel icon, set App Icon in General Information. For a static card image, hide your activity and turn off animation. Upload the PNG as codex_logo in Rich Presence → Art Assets. Save, enable codex_logo below and share again.");
             r["SavePng"] = T("Сохранить PNG", "Save PNG");
             r["Asset"] = T("Использовать codex_logo", "Use codex_logo");
             r["AssetTip"] = T("Доступно при выключенной анимации и скрытой активности.", "Available when animation and sharing are off.");

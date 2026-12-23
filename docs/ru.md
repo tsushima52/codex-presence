@@ -10,15 +10,17 @@
 </p>
 
 <p align="center">
-  <img src="images/v1.3.2/interface.gif" width="478" alt="Демонстрация Codex Presence. Переключение анимации значка и переход между «Активностью» и «Настройками»."><br>
-  <sub><a href="images/demo.gif">Как выглядит карточка в Discord</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.2">Что нового в 1.3.2</a></sub>
+  <img src="images/v1.3.3/interface-ru.gif" width="478" alt="Codex Discord Presence 1.3.3 с предпросмотром карточки и настройкой общего значка."><br>
+  <sub><a href="images/demo.gif">Как выглядит карточка в Discord</a>　·　<a href="https://github.com/tsushima52/codex-presence/releases/tag/v1.3.3">Что нового в 1.3.3</a></sub>
 </p>
 
 ### Быстрый запуск
 
-1. Открой **Codex Desktop**, **Discord** и `CodexPresence.exe` на компьютере.
-2. Создай приложение **Codex** в [Discord Developer Portal](https://discord.com/developers/applications). Скопируй **Application ID** из раздела **General Information**.
-3. Включи в Discord **«Поделиться моей активностью»**. Вставь ID на вкладке **«Активность»** и нажми **«Показывать в Discord»**.
+1. Открой **Codex Desktop**, **Discord Desktop** и `CodexPresence.exe` на компьютере.
+2. В Discord открой **«Настройки пользователя» → «Конфиденциальность активности»** и включи **«Поделиться моей активностью»**.
+3. Проверь карточку на вкладке **«Активность»** и нажми **«Показывать в Discord»**.
+
+В официальной сборке по умолчанию включён общий значок Codex. Вводить Application ID не нужно. При желании можно [использовать своё приложение Discord](guide.ru.md#свой-application-id).
 
 Зелёная точка отмечает число сеансов с активной карточкой Codex. **Участие включается автоматически** через 15 секунд показа уведомления в активном окне. Нажми **«Отключить»** в уведомлении или измени выбор позже в **«Настройках»**. [Какие данные получает счётчик](guide.ru.md#счётчик-онлайн)
 

@@ -160,7 +160,7 @@ namespace LocalPresence
             // Never drop a manually enabled, non-resumable session or unsaved edits.
             bool key, restore;
             string id = settings.Load(out key, out restore);
-            if (!saved || id != input.Text.Trim() || key != (useAsset.IsChecked == true) ||
+            if (!saved || saveAfterAck || !SameConnection(id, key) ||
                 restore != (resume.IsChecked == true)) return false;
             return sharingId == null ? !restore : (restore && id == sharingId);
         }

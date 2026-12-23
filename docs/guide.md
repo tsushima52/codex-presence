@@ -2,23 +2,21 @@
 
 [← Project](../README.md) · **English** · [Русский](guide.ru.md)
 
-[Settings](#settings) · [Online count](#online-count) · [Action labels](#action-labels) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [Updates](#updates)
+[Settings](#settings) · [Personal ID](#personal-application-id) · [Online count](#online-count) · [Action labels](#action-labels) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [Updates](#updates)
 
 **Windows 10/11 x64** · .NET Framework 4.8 · Discord Desktop · Codex Desktop
 
-Open **Activity** to preview the card and see the remaining weekly allowance on a separate bar. The bar appears only in the app. Discord still shows the percentage as `week` when available. Both English and Russian now have smooth transitions between tabs and animated switches.
+The official download uses **Shared Codex icon** by default. You can share your card without entering an Application ID. The **Activity** tab previews your card and shows a weekly allowance bar. Discord shows the remaining percentage as `week` when available.
 
 <details>
-<summary><strong>First launch · Get an Application ID and preview your card</strong></summary>
+<summary><strong>First launch · Preview and share your card</strong></summary>
 
 1. [Download CodexPresence.exe](https://github.com/tsushima52/codex-presence/releases/latest/download/CodexPresence.exe) to a writable local folder. The portable app is unsigned. Run it without administrator privileges.
-2. Open Codex and Discord on the same PC. Review the [online count notice](#online-count). On **Activity**, click **Where to find it?** beside **Application ID** for setup help.
-3. In the [Discord Developer Portal](https://discord.com/developers/applications), select **New Application**, name it **Codex** and click **Create**. The name becomes your card title. You can reuse an app you own.
-4. Copy the numeric **Application ID** from **General Information** and paste it into **Activity**. **Never enter a password, token or client secret.** No bot invitation is needed.
-5. In Discord, open **User Settings → Activity Privacy**, enable **Share my activity** and [choose your audience](https://support.discord.com/hc/en-us/articles/7931156448919).
-6. Check the preview, click **Show in Discord** and open your Discord profile.
+2. Open Codex Desktop and Discord Desktop on the same PC. Review the [online count notice](#online-count).
+3. In Discord, open **User Settings → Activity Privacy**, enable **Share my activity** and [choose your audience](https://support.discord.com/hc/en-us/articles/7931156448919).
+4. On **Activity**, check the preview and click **Show in Discord**. Open your Discord profile to check the card.
 
-<p align="center"><img src="images/activity-en.png" width="478" alt="Activity after setup with a sample Discord card and weekly allowance bar."></p>
+<p align="center"><img src="images/v1.3.3/activity-en.png" width="478" alt="Activity with a sample Discord card and weekly allowance bar."></p>
 
 </details>
 
@@ -26,7 +24,7 @@ Open **Activity** to preview the card and see the remaining weekly allowance on 
 
 | Control | What it does |
 | --- | --- |
-| **Application ID** | Find your saved ID in **Settings**. Hide your activity before changing it. |
+| **Shared Codex icon** | Uses the project’s Discord application. Turn this off to reveal the [personal Application ID](#personal-application-id) field. |
 | **Start with Codex** | Adds a Windows Startup shortcut. At sign-in, the app waits for Codex and starts in the tray. |
 | **Resume sharing** | Turn this on, then click **Show in Discord**. Once Discord accepts the card, future launches can share automatically. Turning it off takes effect next launch. |
 | **Auto-update** | Checks for new releases in the background. Use **Check now** for a manual check. |
@@ -35,6 +33,22 @@ Open **Activity** to preview the card and see the remaining weekly allowance on 
 **To tray** keeps sharing. Click the tray icon to reopen the window. **Hide from Discord** removes the card immediately and turns off **Resume sharing**. **×** and **Exit** quit the app.
 
 Closing Codex removes the card. Reopening it brings the card back if sharing stays on. The timer starts with Codex.
+
+### Personal Application ID
+
+When you upgrade to **1.3.3**, the shared icon becomes the default and your previous ID stays saved. Sharing resumes automatically only if you already had **Resume sharing** enabled.
+
+<details>
+<summary><strong>Switch back to your saved ID or use a different app</strong></summary>
+
+1. If your card is live, click **Hide from Discord**. This turns off **Resume sharing**.
+2. In **Settings**, turn off **Shared Codex icon**. Check the saved **Application ID** or paste your own. Builds without a shared ID already use manual setup.
+3. To get an ID, open the [Discord Developer Portal](https://discord.com/developers/applications). Choose an app you own or click **New Application**, name it **Codex** and click **Create**. Copy **Application ID** from **General Information**. **Never enter a password, token or client secret.**
+4. Click **Show in Discord**. Discord must confirm the activity before the app saves your choice. Turn **Resume sharing** back on if you want to share automatically next time.
+
+<p align="center"><img src="images/v1.3.3/settings-en.png" width="478" alt="Settings with the Shared Codex icon switch."></p>
+
+</details>
 
 ## Action labels
 
@@ -65,14 +79,15 @@ The model and timer stay in place. The app may miss short actions or misclassify
 
 ## Troubleshooting
 
-- **No card?** Check the Application ID, activity sharing, server visibility and Invisible status. The app uses the first available Discord client. Codex CLI alone won't trigger the card.
+- **No card?** Check activity sharing, server visibility and Invisible status. If using a personal ID, check it in **Settings**. The app uses the first available Discord client. Codex CLI alone won't trigger the card.
+- **No icon in a voice channel?** Discord decides when to show activity icons and respects visibility settings. For your own application, set **General Information → App Icon** in the Developer Portal. The `codex_logo` asset changes only the image on the profile card.
 - **Wrong model or missing percentage?** Send a message in the intended chat. Switching tabs alone isn't enough. `week` shows the remaining allowance. Missing or expired reports stay hidden. After switching accounts, wait for a fresh report.
 - **Still image?** Discord may pause GIFs while labels keep updating.
 
 <details>
-<summary><strong>Missing icon · Upload a static PNG to Discord</strong></summary>
+<summary><strong>Personal app · Upload a static PNG for the profile card</strong></summary>
 
-1. Turn off **Animation** on **Activity** and hide the card.
+1. Turn off **Animation** on **Activity**, hide the card and make sure you’re using your own Discord app.
 2. Next to **Application ID**, choose **Where to find it? → Missing the Discord icon? → Save PNG**.
 3. In the Developer Portal, upload the PNG under **Rich Presence → Art Assets** with the key `codex_logo`. Save and wait for processing.
 4. Enable **Use codex_logo** and share again.
