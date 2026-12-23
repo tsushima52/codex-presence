@@ -6,6 +6,21 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using LocalPresence;
 
+namespace LocalPresence
+{
+    // This fixture only exists in PreviewTest. No worker, network or real user profile.
+    internal sealed partial class Panel
+    {
+        internal void SimulateSharing(Snapshot sample)
+        {
+            sharingId = input.Text;
+            SetPublishButton(true);
+            sample.Active = true;
+            Display(sample);
+        }
+    }
+}
+
 internal static class PreviewTest
 {
     static void Check(bool ok, string error)
@@ -13,17 +28,21 @@ internal static class PreviewTest
         if (!ok) throw new Exception(error);
     }
 
-    static void Save(FrameworkElement e, string file, int margin)
+    static FrameworkElement Layout(LocalPresence.Panel view)
     {
-        var vis = new DrawingVisual();
-        double w = e.ActualWidth, h = e.ActualHeight;
-        using (var ctx = vis.RenderOpen())
-        {
-            ctx.DrawRectangle(new SolidColorBrush(Color.FromRgb(23,24,29)), null, new Rect(0,0,w+2*margin,h+2*margin));
-            ctx.DrawRectangle(new VisualBrush(e), null, new Rect(margin,margin,w,h));
-        }
-        var bmp = new RenderTargetBitmap((int)Math.Ceiling(w+margin*2), (int)Math.Ceiling(h+margin*2), 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(vis);
+        var root = (FrameworkElement)view.Window.Content;
+        const int width = LocalPresence.Panel.ClientWidth;
+        root.Measure(new Size(width, double.PositiveInfinity));
+        root.Arrange(new Rect(0, 0, width, root.DesiredSize.Height));
+        root.UpdateLayout();
+        return root;
+    }
+
+    static void Save(FrameworkElement e, string file)
+    {
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(e.ActualWidth), (int)Math.Ceiling(e.ActualHeight),
+            96, 96, PixelFormats.Pbgra32);
+        bmp.Render(e);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bmp));
         using (var dst = new FileStream(file, FileMode.Create)) encoder.Save(dst);
@@ -45,19 +64,33 @@ internal static class PreviewTest
             var view = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
             var input = view.Part<TextBox>("IdInput");
             var toggle = view.Part<Button>("Power");
+            Check(view.Part<StackPanel>("Connection").Visibility == Visibility.Visible &&
+                  view.Part<Border>("Guide").Visibility == Visibility.Collapsed, "Compact first launch");
             Check(!toggle.IsEnabled, "Blank ID should be rejected");
             input.Text = "not-a-number";
             Check(!toggle.IsEnabled, "Bad ID accepted");
             input.Text = "1234567890123456789";
             Check(toggle.IsEnabled, "Good ID rejected");
+            view.Part<RadioButton>("SettingsTab").IsChecked = true;
+            view.Part<Button>("Help").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            view.Part<Button>("IconHelp").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             view.Part<ComboBox>("LanguageBox").SelectedIndex = 1;
             Check(settings.English && view.Part<TextBox>("IdInput").Text == "1234567890123456789", "Language switch lost ID");
+            Check(view.Part<StackPanel>("SettingsPage").Visibility == Visibility.Visible &&
+                  view.Part<StackPanel>("ActivityPage").Visibility == Visibility.Collapsed &&
+                  view.Part<StackPanel>("IconGuide").Visibility == Visibility.Visible &&
+                  view.Part<Border>("Guide").Visibility == Visibility.Visible, "Language change closed settings or help");
+            Check((string)view.Part<CheckBox>("AutoStart").Content == "Start with Codex" &&
+                  (string)view.Part<CheckBox>("AutoUpdate").Content == "Auto-update", "English setting labels");
+            view.Part<Button>("IconHelp").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            view.Part<Button>("Help").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            view.Part<RadioButton>("ActivityTab").IsChecked = true;
             Check((string)view.Part<Button>("Power").Content == "Show in Discord", "English action");
             view.Part<TextBox>("IdInput").Text = "";
             view.Part<ComboBox>("LanguageBox").SelectedIndex = 0;
             Check(!settings.English && !File.Exists(Path.Combine(folder, "settings.txt")), "Language setting changed sharing");
             var sample = new Reading { Model="GPT-6.3-Astra", Effort="Extra High", Speed="Standard", Week=100,
-                LimitTime=Format.Now, Action=ActionKind.Coding };
+                LimitTime=new DateTimeOffset(DateTime.Today.AddHours(9.5)).ToUnixTimeSeconds(), Action=ActionKind.Coding };
             Check(Format.Line(sample) == "GPT-6.3-Astra - Extra High - Standard - week 100%", "Unexpected format");
             Check(Format.Timer(0, 8469) == "2:21:09" && Format.Timer(0, 90001) == "25:00:01", "Timer format");
             var snapshot = live ? Desktop.Capture(new Telemetry(Desktop.Home(),true)) : new Snapshot {
@@ -104,24 +137,15 @@ internal static class PreviewTest
                     string docsDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "docs", "images"));
                     Directory.CreateDirectory(docsDir);
                     view.Part<TextBlock>("Elapsed").Text = "2:21:09";
-                    view.Part<TextBlock>("Source").Text = lang == 0 ?
-                        "Пример карточки     ·     Таймер с запуска Codex" : "Sample activity     ·     Timer since Codex started";
-                    var surface = view.Part<StackPanel>("ContentPanel");
-                    surface.Measure(new Size(598, double.PositiveInfinity));
-                    surface.Arrange(new Rect(0,0,598,surface.DesiredSize.Height));
-                    surface.UpdateLayout();
-                    Save(surface, Path.Combine(docsDir, lang == 0 ? "preview-ru.png" : "preview-en.png"), 24);
+                    Save(Layout(view), Path.Combine(docsDir, lang == 0 ? "preview-ru.png" : "preview-en.png"));
                 }
             }
-            var content = view.Part<StackPanel>("ContentPanel");
-            content.Measure(new Size(598, double.PositiveInfinity));
-            content.Arrange(new Rect(0,0,598,content.DesiredSize.Height));
-            content.UpdateLayout();
+            var content = Layout(view);
             Console.WriteLine("Content dimensions {0} x {1}",content.ActualWidth,content.ActualHeight);
             if (live)
             {
-                Save(content, "window-preview.png", 24);
-                Save(view.Part<Border>("Card"), "card-preview.png", 0);
+                Save(content, "window-preview.png");
+                Save(view.Part<Border>("Card"), "card-preview.png");
                 var delivered = new System.Threading.AutoResetEvent(false);
                 Snapshot read = null;
                 using (var worker = new Worker(delegate(Snapshot s, int v) { read = s; delivered.Set(); }))
@@ -135,6 +159,22 @@ internal static class PreviewTest
             Check(!Format.Line(sample).Contains("week"),"Missing week must be hidden");
             view.Display(new Snapshot());
             Check(view.Part<StackPanel>("ClockPanel").Visibility == Visibility.Collapsed,"Offline timer");
+            var configured = new LocalPresence.Panel("1234567890123456789", false, true, settings, new Startup(folder, "CodexPresence.exe"));
+            configured.SimulateSharing(new Snapshot { Started=Format.Now-8469, Info=sample,Line=Format.Line(sample) });
+            Check(configured.Part<StackPanel>("Connection").Visibility == Visibility.Collapsed &&
+                  configured.Part<TextBlock>("Status").Text == "Sharing", "Saved connection must be compact");
+            Check(Layout(configured).ActualHeight < 405, "Configured activity view became too tall");
+            configured.Part<RadioButton>("SettingsTab").IsChecked = true;
+            configured.Part<ComboBox>("LanguageBox").SelectedIndex = 0;
+            Check(configured.Part<StackPanel>("Connection").Visibility == Visibility.Visible &&
+                  configured.Part<TextBox>("IdInput").IsReadOnly && configured.Part<CheckBox>("Resume").IsChecked == true,
+                  "Connected settings and resume state");
+            Check((string)configured.Part<Button>("Power").Content == "Скрыть из Discord" &&
+                  (string)configured.Part<CheckBox>("ShowActions").Content == "Действия Codex" &&
+                  configured.Part<TextBlock>("BuildLabel").Text == "v" + Upgrade.Current.ToString(3), "Russian controls and version");
+            Check(Layout(configured).ActualHeight < 465, "Settings view became too tall");
+            Check(!File.Exists(Path.Combine(folder, "settings.txt")), "Preview must not grant sharing");
+            Console.WriteLine("Compact tabs, localization and sharing states OK");
             app.Shutdown();
             Console.WriteLine("UI and format OK");
             return 0;

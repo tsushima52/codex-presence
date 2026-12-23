@@ -1,38 +1,133 @@
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Background="#17181D"
-        Foreground="#F6F7FC" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display" Language="ru-RU">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#14151C" Foreground="#F6F6FC" FontFamily="Segoe UI" FontSize="14"
+             UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <UserControl.Resources>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#AFB3C9"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Icon" TargetType="Path">
+      <Setter Property="Stroke" Value="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}"/>
+      <Setter Property="StrokeThickness" Value="1.6"/>
+      <Setter Property="StrokeLineJoin" Value="Round"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/>
+      <Setter Property="StrokeEndLineCap" Value="Round"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="Width" Value="18"/>
+      <Setter Property="Height" Value="18"/>
+      <Setter Property="Margin" Value="0,1,8,0"/>
+    </Style>
     <Style TargetType="Button">
-      <Setter Property="Background" Value="#30313A"/><Setter Property="Foreground" Value="#FAFAFF"/>
-      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Height" Value="40"/>
-      <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="16,0"/>
+      <Setter Property="Background" Value="#625BDE"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="#24FFFFFF"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="10,0"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+            <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="10"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <Grid>
+                <Border x:Name="Shade" CornerRadius="9" Background="Transparent"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
+                  <Path x:Name="Glyph" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Icon}"/>
+                  <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                </StackPanel>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".86"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".68"/></Trigger>
-              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".48"/></Trigger>
+              <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shade" Property="Background" Value="#14FFFFFF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#BECBFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shade" Property="Background" Value="#30000000"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".55"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
     <Style TargetType="Button" x:Key="LinkButton" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#ACB9FF"/>
-      <Setter Property="Padding" Value="0"/><Setter Property="Height" Value="24"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#B4B1FF"/>
+      <Setter Property="Padding" Value="3,0"/>
+      <Setter Property="Height" Value="25"/>
+      <Setter Property="FontSize" Value="13"/>
     </Style>
-    <Style TargetType="TextBlock" x:Key="Hint">
-      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#BCBFCE"/>
-      <Setter Property="FontSize" Value="13"/><Setter Property="LineHeight" Value="19"/>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="#B6B9CB"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Face" CornerRadius="8" Padding="12,0" Background="Transparent" BorderThickness="1">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Path Style="{StaticResource Icon}" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#292B38"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="#E7E5FF"/>
+                <Setter TargetName="Face" Property="Background" Value="#383854"/>
+                <Setter TargetName="Face" Property="BorderBrush" Value="#4C4D71"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#BECBFF"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
-    <Style TargetType="TextBlock" x:Key="Step" BasedOn="{StaticResource Hint}">
-      <Setter Property="Foreground" Value="#DADCE6"/><Setter Property="Margin" Value="0,3"/>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#E6E7F1"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid x:Name="Face" Background="Transparent">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
+              <Border Grid.Column="1" x:Name="Track" Background="#494C5D" Width="36" Height="20"
+                      CornerRadius="10" VerticalAlignment="Center" BorderThickness="1">
+                <Ellipse x:Name="Knob" Width="14" Height="14" Fill="#F6F6FE" HorizontalAlignment="Left" Margin="2"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="#746BFF"/>
+                <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#B9B7FF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="White"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Knob" Property="Width" Value="17"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".53"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="RowGroup" TargetType="Border">
+      <Setter Property="Background" Value="#1F212C"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="BorderBrush" Value="#313341"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,6"/>
     </Style>
     <Style x:Key="LanguageOption" TargetType="ComboBoxItem">
       <Setter Property="Foreground" Value="#F2F3FF"/>
@@ -58,15 +153,15 @@
       <Setter Property="Foreground" Value="#ECEDFB"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Width" Value="66"/>
-      <Setter Property="Height" Value="30"/>
+      <Setter Property="Width" Value="64"/>
+      <Setter Property="Height" Value="34"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="ItemContainerStyle" Value="{StaticResource LanguageOption}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ComboBox">
             <Grid>
-              <Border x:Name="Outline" CornerRadius="7" Background="#252731" BorderBrush="#454959" BorderThickness="1">
+              <Border x:Name="Outline" CornerRadius="9" Background="#1E202A" BorderBrush="#454959" BorderThickness="1">
                 <Grid Margin="12,0,10,0">
                   <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                   <Path Data="M 0,0 L 4,4 L 8,0" Stroke="#BCC4EA" StrokeThickness="1.5" StrokeLineJoin="Round"
@@ -103,106 +198,139 @@
       </Setter>
     </Style>
   </UserControl.Resources>
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel x:Name="ContentPanel" Margin="26,20,26,22">
-      <Grid Margin="0,0,0,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <TextBlock Text="Активность в Discord" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
-        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-          <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#AAB3D4" Margin="0,2,8,0"/>
-          <TextBlock x:Name="Status" Text="Предпросмотр" Foreground="#C3C7DA" FontSize="13"/>
-        </StackPanel>
-        <ComboBox x:Name="LanguageBox" Grid.Column="2" Margin="16,0,0,0" Style="{StaticResource LanguageSelector}"
-                  SelectedIndex="0" AutomationProperties.Name="Язык интерфейса" ToolTip="Язык интерфейса">
+  <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <StackPanel x:Name="ContentPanel" Margin="18,16,18,14">
+      <DockPanel LastChildFill="False" Margin="0,0,0,14">
+        <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" Style="{StaticResource LanguageSelector}"
+                  AutomationProperties.Name="{DynamicResource Language}" ToolTip="{DynamicResource Language}">
           <ComboBoxItem Content="RU"/><ComboBoxItem Content="EN"/>
         </ComboBox>
-      </Grid>
-      <Border Background="#373940" CornerRadius="14" Padding="20,15,20,17" x:Name="Card">
-        <StackPanel>
-          <TextBlock Text="Играет в" FontSize="13" FontWeight="Bold" Foreground="#F2F3F5"/>
-          <Grid Margin="-8,7,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="101"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Image x:Name="Logo" Width="108" Height="108" Margin="-4,-7,-3,-7" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
-              <TextBlock Text="Codex" FontWeight="Bold" FontSize="17"/>
-              <TextBlock x:Name="ActionLabel" FontFamily="Segoe UI, Segoe UI Emoji" Text="Using Codex" Margin="0,2,0,1" Foreground="#E3E4EA" FontSize="14"/>
-              <TextBlock x:Name="Line" TextWrapping="Wrap" Foreground="#E3E4EA" FontSize="14"/>
-              <StackPanel x:Name="ClockPanel" Orientation="Horizontal" Margin="0,5,0,0">
-                <Path Fill="#88DBAA" Stretch="Uniform" Width="16" Height="13" Margin="0,2,6,0"
-                  Data="M 4,2 C 2,2 1,4 0,10 C -0.5,13 1,14 3,12 L 5,10 L 11,10 L 13,12 C 15,14 16.5,13 16,10 C 15,4 14,2 12,2 Z M 4,4 L 4,5.5 L 2.5,5.5 L 2.5,7 L 4,7 L 4,8.5 L 5.5,8.5 L 5.5,7 L 7,7 L 7,5.5 L 5.5,5.5 L 5.5,4 Z M 10,6 A 1,1 0 1 1 10,8 A 1,1 0 1 1 10,6 Z M 12.5,4 A 1,1 0 1 1 12.5,6 A 1,1 0 1 1 12.5,4 Z"/>
-                <TextBlock x:Name="Elapsed" Foreground="#88DBAA" FontFamily="Consolas" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+        <Border Background="#1E202A" Padding="3" CornerRadius="11">
+          <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
+            <RadioButton x:Name="ActivityTab" IsChecked="True" Content="{DynamicResource Activity}"
+                         Tag="M1,9 H5 L8,2 L11,16 L14,9 H17"/>
+            <RadioButton x:Name="SettingsTab" Content="{DynamicResource Settings}"
+                         Tag="M2,5 H4 M8,5 H16 M2,13 H10 M14,13 H16 M4,5 A2,2 0 1 1 8,5 A2,2 0 1 1 4,5 M10,13 A2,2 0 1 1 14,13 A2,2 0 1 1 10,13"/>
+          </StackPanel>
+        </Border>
+      </DockPanel>
+      <StackPanel x:Name="ActivityPage">
+        <Border x:Name="Card" BorderBrush="#40435D" BorderThickness="1" CornerRadius="15" Padding="15,12,15,15">
+          <Border.Background>
+            <RadialGradientBrush Center="0.03,0.15" GradientOrigin="0.03,0.15" RadiusX="0.95" RadiusY="1.7">
+              <GradientStop Color="#32345D" Offset="0"/>
+              <GradientStop Color="#26283C" Offset=".55"/>
+              <GradientStop Color="#222430" Offset="1"/>
+            </RadialGradientBrush>
+          </Border.Background>
+          <StackPanel>
+            <Grid>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Fill="#C5C6FF" Width="20" Height="16" Stretch="Uniform" Margin="0,1,7,0"
+                      Data="M 4,2 Q7,0 9,0 L10,2 Q12,1 14,2 L15,0 Q17,0 20,2 Q24,7 24,15 Q21,17 18,18 L16,15 L18,14 Q12,17 6,14 L8,15 L6,18 Q3,17 0,15 Q0,7 4,2 Z M6,10 A2,2.4 0 1 1 10,10 A2,2.4 0 1 1 6,10 M14,10 A2,2.4 0 1 1 18,10 A2,2.4 0 1 1 14,10"/>
+                <TextBlock Text="Discord" Foreground="#E1E2FF" FontSize="14" FontWeight="SemiBold"/>
               </StackPanel>
-            </StackPanel>
+              <Border x:Name="StatusBadge" HorizontalAlignment="Right" CornerRadius="11" Background="#24AEAAFF" Padding="9,3">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse x:Name="Dot" Width="7" Height="7" Fill="#BAB8FF" Margin="0,1,6,0"/>
+                  <TextBlock x:Name="Status" Foreground="#D6D4FF" FontSize="12" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Grid Margin="0,11,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="80"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Image x:Name="Logo" Width="80" Height="80" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                <TextBlock Text="Codex" FontWeight="SemiBold" FontSize="17"/>
+                <TextBlock x:Name="ActionLabel" FontFamily="Segoe UI, Segoe UI Emoji" Text="Using Codex"
+                           Margin="0,1,0,2" Foreground="#F1F1FA" FontSize="14"/>
+                <TextBlock x:Name="Line" TextWrapping="Wrap" Foreground="#C5C7DC" FontSize="13"/>
+                <Grid Margin="0,5,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <StackPanel x:Name="ClockPanel" Orientation="Horizontal" Margin="0,0,10,0" ToolTip="{DynamicResource TimerTip}">
+                    <Path Fill="#71E6AC" Stretch="Uniform" Width="16" Height="13" Margin="0,1,6,0"
+                          Data="M4,2 C2,2 1,4 0,10 C-0.5,13 1,14 3,12 L5,10 L11,10 L13,12 C15,14 16.5,13 16,10 C15,4 14,2 12,2 Z M4,4 V5.5 H2.5 V7 H4 V8.5 H5.5 V7 H7 V5.5 H5.5 V4 Z M10,6 A1,1 0 1 1 10,8 A1,1 0 1 1 10,6 Z M12.5,4 A1,1 0 1 1 12.5,6 A1,1 0 1 1 12.5,4 Z"/>
+                    <TextBlock x:Name="Elapsed" Foreground="#71E6AC" FontFamily="Consolas" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <TextBlock x:Name="Source" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Hint}"/>
+                </Grid>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource RowGroup}" Margin="0,10,0,0" Padding="14,7">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <CheckBox x:Name="ShowActions" Content="{DynamicResource Actions}" ToolTip="{DynamicResource ActionsTip}"/>
+            <Border Grid.Column="1" Width="1" Margin="15,6" Background="#3A3C4B"/>
+            <CheckBox x:Name="AnimateIcon" Content="{DynamicResource Animation}" Grid.Column="2" ToolTip="{DynamicResource AnimationTip}"/>
           </Grid>
-        </StackPanel>
-      </Border>
-      <Grid Margin="2,10,2,0">
-        <TextBlock x:Name="Source" Style="{StaticResource Hint}" Text="Проверяю данные Codex…"/>
-      </Grid>
-      <Grid Margin="0,12,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <CheckBox x:Name="ShowActions" Content="Показывать действие Codex" Foreground="#E1E3F0" FontSize="13" VerticalContentAlignment="Center"
-                  ToolTip="Вместо Using Codex будет одна из десяти коротких подписей на английском. Команды, пути и сообщения не передаются."/>
-        <CheckBox x:Name="AnimateIcon" Content="Анимация значка" Grid.Column="1" Foreground="#E1E3F0" FontSize="13" VerticalContentAlignment="Center"
-                  ToolTip="Анимированный персонаж в Discord и предпросмотре. Выключи, чтобы вернуть обычный значок."/>
-      </Grid>
-      <Grid Margin="0,13,0,7">
-        <TextBlock Text="Application ID" FontWeight="SemiBold" VerticalAlignment="Center"/>
-        <Button x:Name="Help" Style="{StaticResource LinkButton}" Content="Где взять ID?" HorizontalAlignment="Right"/>
-      </Grid>
-      <Border x:Name="IdBorder" BorderBrush="#4B4D5C" BorderThickness="1" Background="#111216" CornerRadius="8">
-        <Grid>
-          <TextBlock x:Name="Placeholder" Text="Вставь числовой ID своего приложения" FontSize="14" Foreground="#989BAD" Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-          <TextBox x:Name="IdInput" AutomationProperties.Name="Application ID" Background="Transparent" BorderThickness="0" Foreground="#F5F7FF" CaretBrush="#CBD1FF" SelectionBrush="#7585FE" Padding="11,0" Height="40" FontFamily="Consolas" FontSize="16" VerticalContentAlignment="Center" MaxLength="64" IsUndoEnabled="False"/>
+        </Border>
+      </StackPanel>
+      <StackPanel x:Name="Connection">
+        <Grid Margin="0,0,0,5">
+          <TextBlock Text="Application ID" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+          <Button x:Name="Help" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"/>
         </Grid>
-      </Border>
-      <Border x:Name="Guide" Margin="0,12,0,0" Background="#22232B" Padding="16,12,16,13" CornerRadius="10">
-        <StackPanel>
-          <Button x:Name="Portal" HorizontalAlignment="Left" Content="Открыть Discord Developer Portal  ↗" Style="{StaticResource LinkButton}" FontSize="14" Margin="0,0,0,4"/>
-          <TextBlock Style="{StaticResource Step}">1. Нажми <Bold>New Application</Bold>, назови приложение <Bold>Codex</Bold> и нажми <Bold>Create</Bold>.</TextBlock>
-          <TextBlock Style="{StaticResource Step}">2. В <Bold>General Information</Bold> скопируй <Bold>Application ID</Bold> и вставь его в поле выше. Токен и пароль не нужны.</TextBlock>
-          <TextBlock Style="{StaticResource Step}">3. В приложении Discord включи «Поделиться моей активностью» и нажми «Показывать в Discord» здесь.</TextBlock>
-          <Button x:Name="IconHelp" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" Content="Если в Discord нет значка" Margin="0,3,0,0"/>
-          <StackPanel x:Name="IconGuide" Visibility="Collapsed">
-            <TextBlock Style="{StaticResource Step}">Сохрани PNG и загрузи его в <Bold>Rich Presence → Art Assets</Bold> под именем <Bold>codex_logo</Bold>. Сохрани изменения на портале. Если показ уже включён, останови его. Поставь галочку ниже и включи показ.</TextBlock>
-            <StackPanel Orientation="Horizontal">
-              <Button x:Name="Export" Style="{StaticResource LinkButton}" Content="Сохранить PNG"/>
-              <CheckBox x:Name="UseAsset" Foreground="#F2F3FB" VerticalAlignment="Center" Margin="20,0,0,0" FontSize="13" Content="Использовать codex_logo"/>
+        <Border x:Name="IdBorder" BorderBrush="#46495E" BorderThickness="1" Background="#101117" CornerRadius="9">
+          <Grid>
+            <TextBlock x:Name="Placeholder" Text="{DynamicResource Placeholder}" FontSize="13" Foreground="#A1A5BA"
+                       Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <TextBox x:Name="IdInput" AutomationProperties.Name="Application ID" Background="Transparent" BorderThickness="0"
+                     Foreground="#F5F7FF" CaretBrush="#CBD1FF" SelectionBrush="#7585FE" Padding="10,0" Height="36" FontFamily="Consolas"
+                     FontSize="15" VerticalContentAlignment="Center" MaxLength="64" IsUndoEnabled="False"/>
+          </Grid>
+        </Border>
+        <TextBlock x:Name="Locked" Style="{StaticResource Hint}" Text="{DynamicResource LockedTip}" Margin="1,4,0,0" Visibility="Collapsed"/>
+        <Border x:Name="Guide" Margin="0,8,0,0" Style="{StaticResource RowGroup}" Padding="12,8">
+          <StackPanel>
+            <Button x:Name="Portal" HorizontalAlignment="Left" Content="Discord Developer Portal  ↗" Style="{StaticResource LinkButton}"/>
+            <TextBlock Style="{StaticResource Hint}" Foreground="#D1D3E5" Margin="3,3" LineHeight="18" Text="{DynamicResource Steps}"/>
+            <Button x:Name="IconHelp" HorizontalAlignment="Left" Style="{StaticResource LinkButton}"/>
+            <StackPanel x:Name="IconGuide" Visibility="Collapsed">
+              <TextBlock Style="{StaticResource Hint}" Foreground="#D1D3E5" Margin="3,3" LineHeight="18" Text="{DynamicResource IconSteps}"/>
+              <DockPanel>
+                <Button x:Name="Export" Style="{StaticResource LinkButton}" Content="{DynamicResource SavePng}" Margin="0,0,20,0"/>
+                <CheckBox x:Name="UseAsset" Content="{DynamicResource Asset}" ToolTip="{DynamicResource AssetTip}"/>
+              </DockPanel>
             </StackPanel>
           </StackPanel>
-        </StackPanel>
-      </Border>
-      <Grid Margin="0,16,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <CheckBox x:Name="AutoStart" Foreground="#E1E3F0" FontSize="13" VerticalContentAlignment="Center"
-                  Content="Запускать вместе с Codex в трее"
-                  ToolTip="При входе в Windows программа ждёт открытия Codex и запускается без окна."/>
-        <CheckBox x:Name="Resume" Grid.Column="1" Foreground="#E1E3F0" FontSize="13" VerticalContentAlignment="Center"
-                  Content="Возобновлять показ в Discord"
-                  ToolTip="После первого успешного подключения показ возобновится при запуске. «Скрыть из Discord» выключает автопоказ."/>
-      </Grid>
-      <Grid Margin="0,5,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <CheckBox x:Name="AutoUpdate" Content="Обновлять автоматически" Foreground="#E1E3F0" FontSize="13"
-                  HorizontalAlignment="Left" VerticalAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip="Codex Presence проверяет обновления на GitHub при запуске и затем каждые 6 часов.&#10;При установке возможен короткий перезапуск программы."/>
-        <TextBlock x:Name="BuildLabel" Grid.Column="1" Text="v1.2.5" Foreground="#A6AABC" FontSize="12"
-                   Margin="8,0,12,0" VerticalAlignment="Center"/>
-        <Button x:Name="UpdateNow" Grid.Column="2" Style="{StaticResource LinkButton}" Content="Проверить"
-                AutomationProperties.Name="Проверить наличие обновлений" ToolTip="Проверить обновления на GitHub"/>
-      </Grid>
-      <TextBlock x:Name="UpdateStatus" Style="{StaticResource Hint}" TextWrapping="Wrap"
-                 Margin="0,3,0,0" Visibility="Collapsed"/>
-      <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="#FFCD83" Margin="0,10,0,0" Visibility="Collapsed"/>
-      <Grid Margin="0,16,0,0">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="126"/></Grid.ColumnDefinitions>
-        <Button x:Name="Power" Content="Показывать в Discord" Background="#5865F2" IsDefault="True"/>
-        <Button Grid.Column="2" x:Name="Minimize" Content="В трей" Padding="8,0"/>
-      </Grid>
-      <StackPanel Orientation="Horizontal" Margin="0,15,0,0" HorizontalAlignment="Center">
-        <Path Stroke="#9EA5BD" StrokeThickness="1.45" StrokeLineJoin="Round" StrokeEndLineCap="Round" Data="M 3,7 L 3,5 A 4,4 0 0 1 11,5 L 11,7 M 1,7 H 13 V 16 H 1 Z M 7,10 V 13" Width="15" Height="18" Margin="0,0,8,0"/>
-        <TextBlock Style="{StaticResource Hint}" Text="Название проекта, пути и сообщения остаются на компьютере."/>
+        </Border>
       </StackPanel>
+      <StackPanel x:Name="SettingsPage" Visibility="Collapsed" Margin="0,12,0,0">
+        <Border Style="{StaticResource RowGroup}" Padding="14,3">
+          <StackPanel>
+            <CheckBox x:Name="AutoStart" MinHeight="40" Content="{DynamicResource Startup}" ToolTip="{DynamicResource StartupTip}"/>
+            <Border Height="1" Background="#323444"/>
+            <CheckBox x:Name="Resume" MinHeight="40" Content="{DynamicResource ResumeSharing}" ToolTip="{DynamicResource ResumeTip}"/>
+            <Border Height="1" Background="#323444"/>
+            <CheckBox x:Name="AutoUpdate" MinHeight="40" Content="{DynamicResource Updates}" ToolTip="{DynamicResource UpdatesTip}"/>
+          </StackPanel>
+        </Border>
+        <Grid Margin="1,6,0,0">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Path Style="{StaticResource Icon}" Stroke="#AFB3C9" Data="M 4,3 A7.5,7.5 0 0 1 16,9 M12,7 L16,10 L17,5 M14,15 A7.5,7.5 0 0 1 2,9 M6,11 L2,8 L1,13"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Codex Presence  " VerticalAlignment="Center"/>
+            <TextBlock x:Name="BuildLabel" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+          </StackPanel>
+          <Button x:Name="UpdateNow" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
+                  AutomationProperties.Name="{DynamicResource CheckUpdates}" ToolTip="{DynamicResource CheckUpdates}"/>
+        </Grid>
+      </StackPanel>
+      <TextBlock x:Name="UpdateStatus" Style="{StaticResource Hint}" Foreground="#C3C1FF" Margin="1,5,0,0" Visibility="Collapsed"/>
+      <TextBlock x:Name="Notice" TextWrapping="Wrap" Foreground="#FFCD83" FontSize="13" Margin="1,8,0,0" Visibility="Collapsed"/>
+      <Grid Margin="0,14,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+        <Button x:Name="Power" IsDefault="{Binding ElementName=IdInput, Path=IsKeyboardFocused}"/>
+        <Button Grid.Column="2" x:Name="Minimize" Content="{DynamicResource ToTray}" Background="#292C3A" BorderBrush="#383B4A"
+                Tag="M9,2 V11 M5,7 L9,11 L13,7 M2,11 V14 Q2,16 4,16 H14 Q16,16 16,14 V11"/>
+      </Grid>
+      <Grid HorizontalAlignment="Center" Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Path Style="{StaticResource Icon}" Stroke="#A9AEC4" StrokeThickness="1.4" Margin="0,0,5,0"
+              Data="M6,8 V6 A3,3 0 0 1 12,6 V8 M5,8 H13 Q14,8 14,9 V14 Q14,15 13,15 H5 Q4,15 4,14 V9 Q4,8 5,8 Z M9,11 V12"/>
+        <TextBlock Grid.Column="1" Style="{StaticResource Hint}" Text="{DynamicResource Privacy}" VerticalAlignment="Center"/>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

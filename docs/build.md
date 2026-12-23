@@ -33,9 +33,9 @@ After the tests, run `.\bin\PreviewTest.exe --docs` to refresh both setup screen
 <details>
 <summary>Release checklist · Выпуск версии</summary>
 
-Update [VERSION](../src/VERSION), the assembly version in [App.cs](../src/app/App.cs), the XAML version labels and [release notes](RELEASE.md). The [workflow](../.github/workflows/release.yml) checks the build on version changes to main. It publishes only new tags. The Discord GIF links in [Activity.cs](../src/presence/Activity.cs) refer to the original artwork commit, where the path is still `art/`.
+Update [VERSION](../src/VERSION), the assembly version in [App.cs](../src/app/App.cs) and [release notes](RELEASE.md). The [workflow](../.github/workflows/release.yml) checks the build on version changes to main. It publishes only new tags. The Discord GIF links in [Activity.cs](../src/presence/Activity.cs) refer to the original artwork commit, where the path is still `art/`.
 
-Обнови [VERSION](../src/VERSION), версию сборки в [App.cs](../src/app/App.cs), подписи версии в XAML и [заметки о релизе](RELEASE.md). При изменении версии в main [GitHub Actions](../.github/workflows/release.yml) проверяет сборку и публикует только новые теги. Ссылки на GIF в [Activity.cs](../src/presence/Activity.cs) ведут к исходному коммиту с графикой, где папка ещё называется `art/`.
+Обнови [VERSION](../src/VERSION), версию сборки в [App.cs](../src/app/App.cs) и [заметки о релизе](RELEASE.md). При изменении версии в main [GitHub Actions](../.github/workflows/release.yml) проверяет сборку и публикует только новые теги. Ссылки на GIF в [Activity.cs](../src/presence/Activity.cs) ведут к исходному коммиту с графикой, где папка ещё называется `art/`.
 
 </details>
 

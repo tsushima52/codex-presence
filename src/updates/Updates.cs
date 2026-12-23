@@ -123,7 +123,9 @@ namespace LocalPresence
             }
             var status = Part<TextBlock>("UpdateStatus");
             status.Text = message;
-            status.Visibility = ShowIf(message.Length != 0);
+            // Routine checks stay on the Settings tab. Surface updates and problems on both pages.
+            status.Visibility = ShowIf(message.Length != 0 &&
+                (settingsOpen || (phase != Phase.Checking && phase != Phase.Current)));
         }
 
         void CancelCheck()

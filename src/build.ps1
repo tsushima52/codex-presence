@@ -10,7 +10,7 @@ try {
         '/r:System.dll','/r:System.Core.dll','/r:System.Xaml.dll','/r:System.Web.Extensions.dll','/r:System.Net.Http.dll',
         '/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll',"/r:$framework\WPF\PresentationFramework.dll",
         "/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\WindowsBase.dll",
-        '/resource:src\app\Window.xaml,Window.xaml','/resource:src\app\Window.en.xaml,Window.en.xaml',
+        '/resource:src\app\Window.xaml,Window.xaml',
         '/resource:src\assets\codex.png,codex.png','/resource:src\assets\LICENSE-icon.txt,LICENSE-icon.txt',
         '/resource:src\assets\art\typing.gif,typing.gif','/resource:src\assets\art\thinking.gif,thinking.gif',
         '/resource:src\assets\art\sleeping.gif,sleeping.gif',

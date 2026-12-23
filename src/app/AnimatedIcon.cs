@@ -61,7 +61,7 @@ namespace LocalPresence
                 if (count < 1 || count > 1024) throw new InvalidDataException();
 
                 // Keep one scaled drawing surface and one WPF bitmap, never a
-                // full-resolution bitmap per frame. The preview is 108 DIPs.
+                // full-resolution bitmap per frame. Allow for high DPI displays.
                 double scale = Math.Min(1.0, 256.0 / Math.Max(gif.Width, gif.Height));
                 int w = Math.Max(1, (int)Math.Round(gif.Width * scale));
                 int h = Math.Max(1, (int)Math.Round(gif.Height * scale));

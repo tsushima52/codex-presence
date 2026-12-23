@@ -6,36 +6,43 @@
 
 **Windows 10/11 x64** · .NET Framework 4.8 · Discord Desktop · Codex Desktop
 
+Open **Activity** to preview your card and check whether it’s live. Open **Settings** for your saved Application ID, startup and updates.
+
 <details>
 <summary><strong>First launch · Get an Application ID and preview your card</strong></summary>
 
 1. [Download CodexPresence.exe](https://github.com/tsushima52/codex-presence/releases/latest/download/CodexPresence.exe) to a writable local folder. The portable app is unsigned. Run it without administrator privileges.
-2. Open Codex and Discord on the same PC. The first launch shows a private preview. Choose **RU / EN** at the top.
+2. Open Codex and Discord on the same PC. On first launch, **Activity** shows a private preview and an **Application ID** field. Click **Where to find it?** to expand the instructions.
 3. In the [Discord Developer Portal](https://discord.com/developers/applications), select **New Application**, name it **Codex** and click **Create**. The name becomes your card title. You can reuse an app you own.
-4. Copy the numeric **Application ID** from **General Information** and paste it into the preview window. **Never enter a password, token or client secret.** No bot invitation is needed.
+4. Copy the numeric **Application ID** from **General Information** and paste it into **Activity**. **Never enter a password, token or client secret.** No bot invitation is needed.
 5. In Discord, open **User Settings → Activity Privacy**, enable **Share my activity** and [choose your audience](https://support.discord.com/hc/en-us/articles/7931156448919).
 6. Check the preview, click **Show in Discord** and open your Discord profile.
 
-<p align="center"><img src="images/preview-en.png" width="510" alt="English preview with the activity card, Application ID field and sharing controls. Sample data."></p>
+<p align="center"><img src="images/preview-en.png" width="478" alt="First launch of the Activity tab with the card preview, action switches and Application ID field."></p>
 
 </details>
 
 ## Settings
 
-| Goal | Setting |
+| Control | What it does |
 | --- | --- |
-| Keep sharing in the background | **Minimize to tray**. Click the tray icon to reopen settings. **×** and **Exit** quit the app. |
-| Stop sharing now | **Hide from Discord**. This also turns off automatic sharing. |
-| Start alongside Codex | **Start in tray with Codex** adds a Windows Startup shortcut and waits for Codex at sign-in. |
-| Share on future launches | Check **Resume sharing in Discord**, then click **Show in Discord**. The app saves your choice after Discord confirms. Unchecking takes effect next launch. |
-| Switch from `Using Codex` to action labels | **Show current action**. Turn it off to restore the classic card. |
-| Keep the labels with a static icon | Uncheck **Animated icon**. It turns on with the labels unless you use `codex_logo`. |
+| **Application ID** | After Discord accepts your card, the ID moves to **Settings**. Hide the card before changing it. |
+| **Start with Codex** | Adds a Windows Startup shortcut. At sign-in, the app waits for Codex and starts in the tray. |
+| **Resume sharing** | Turn this on, then click **Show in Discord**. Once Discord accepts the card, future launches can share automatically. Turning it off takes effect next launch. |
+| **Auto-update** | Checks for new releases in the background. Use **Check now** for a manual check. |
 
-The card disappears when you close Codex and returns if sharing stays on. The timer starts with Codex.
+**To tray** keeps sharing. Click the tray icon to reopen the window. **Hide from Discord** removes the card immediately and turns off **Resume sharing**. **×** and **Exit** quit the app.
+
+Closing Codex removes the card. Reopening it brings the card back if sharing stays on. The timer starts with Codex.
 
 ## Action labels
 
-Both options start disabled. Labels stay in English and leave the model and timer unchanged. The app may miss short actions or misclassify them.
+Both switches on **Activity** are off by default.
+
+- **Codex actions** replaces `Using Codex` with an English label. Turn it off to restore the classic card.
+- **Animation** turns on with the labels unless you use `codex_logo`. Switch it off for labels with a static icon.
+
+The model and timer stay in place. The app may miss short actions or misclassify them.
 
 <details>
 <summary><strong>All 10 labels and their animations</strong></summary>
@@ -64,10 +71,10 @@ Both options start disabled. Labels stay in English and leave the model and time
 <details>
 <summary><strong>Missing icon · Upload a static PNG to Discord</strong></summary>
 
-1. Disable **Animated icon** and hide the card.
-2. Choose **Where do I find my ID? → Missing the Discord icon? → Save PNG**.
+1. Turn off **Animation** on **Activity** and hide the card.
+2. Next to **Application ID**, choose **Where to find it? → Missing the Discord icon? → Save PNG**.
 3. In the Developer Portal, upload the PNG under **Rich Presence → Art Assets** with the key `codex_logo`. Save and wait for processing.
-4. Check **Use codex_logo** and share again.
+4. Enable **Use codex_logo** and share again.
 
 </details>
 
@@ -87,7 +94,7 @@ Your audience can see the model, remaining allowance and optional action label. 
 
 ## Updates
 
-Use **Check now → Install**. **Update automatically** is off by default. When enabled, it checks at launch and every six hours, then installs in the tray. Save changes or stop temporary sharing first.
+Open **Settings → Check now → Install**. **Auto-update** is off by default. When enabled, it checks at launch and every six hours, then installs in the tray. Save changes or stop temporary sharing first.
 
 <details>
 <summary><strong>Release checks and upgrading from 1.2.3 or earlier</strong></summary>

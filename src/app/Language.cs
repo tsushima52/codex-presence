@@ -5,6 +5,50 @@ using System.Text;
 
 namespace LocalPresence
 {
+    internal sealed partial class Panel
+    {
+        // One visual tree keeps the selected tab, focus, edits and animation on a language change.
+        void Localize()
+        {
+            body.Language = System.Windows.Markup.XmlLanguage.GetLanguage(english ? "en-US" : "ru-RU");
+            var r = body.Resources;
+            r["Activity"] = T("Активность", "Activity");
+            r["Settings"] = T("Настройки", "Settings");
+            r["Language"] = T("Язык интерфейса", "Interface language");
+            r["TimerTip"] = T("Время с запуска Codex", "Time since Codex started");
+            r["Actions"] = T("Действия Codex", "Codex actions");
+            r["ActionsTip"] = T("Показывать текущее действие вместо Using Codex. Команды, пути и сообщения скрыты.",
+                "Show what Codex is doing instead of Using Codex. Commands, paths and messages stay private.");
+            r["Animation"] = T("Анимация", "Animation");
+            r["AnimationTip"] = T("Анимировать значок при включённых действиях Codex.", "Animate the icon when Codex actions are on.");
+            r["Placeholder"] = T("Вставь 17–20 цифр из Discord Developer Portal", "Paste 17–20 digits from the Discord Developer Portal");
+            r["LockedTip"] = T("Скрой активность, чтобы изменить ID.", "Hide your activity to edit the ID.");
+            r["Steps"] = T("1. Создай приложение Codex через New Application.\n" +
+                "2. В General Information скопируй Application ID.\n" +
+                "3. В Discord включи «Поделиться моей активностью».\nПароль и токен не нужны.",
+                "1. Click New Application and name it Codex.\n" +
+                "2. Copy the Application ID from General Information.\n" +
+                "3. Enable activity sharing in Discord.\nYou never need a password or token here.");
+            r["IconSteps"] = T("Скрой активность и выключи анимацию. Загрузи PNG в Rich Presence → Art Assets под именем codex_logo. Сохрани изменения, включи codex_logo ниже и возобнови показ.",
+                "Hide your activity and turn off animation. Upload the PNG as codex_logo in Rich Presence → Art Assets. Save, enable codex_logo below and share again.");
+            r["SavePng"] = T("Сохранить PNG", "Save PNG");
+            r["Asset"] = T("Использовать codex_logo", "Use codex_logo");
+            r["AssetTip"] = T("Доступно при выключенной анимации и скрытой активности.", "Available when animation and sharing are off.");
+            r["Startup"] = T("Запускать вместе с Codex", "Start with Codex");
+            r["StartupTip"] = T("После входа в Windows программа ждёт запуска Codex и открывается в трее.",
+                "After Windows sign-in, wait for Codex to open, then start in the tray.");
+            r["ResumeSharing"] = T("Возобновлять показ", "Resume sharing");
+            r["ResumeTip"] = T("После первого подключения показ будет включаться при запуске. «Скрыть из Discord» выключает автопоказ.",
+                "Once connected, share on startup. Hide from Discord turns this off.");
+            r["Updates"] = T("Автообновление", "Auto-update");
+            r["UpdatesTip"] = T("Проверять GitHub при запуске и каждые 6 часов. Обновления устанавливаются в трее.",
+                "Check GitHub at startup and every 6 hours. Updates install in the tray.");
+            r["CheckUpdates"] = T("Проверить обновления на GitHub", "Check for updates on GitHub");
+            r["ToTray"] = T("В трей", "To tray");
+            r["Privacy"] = T("Имена проектов, пути и сообщения скрыты", "Project names, paths and messages stay private");
+        }
+    }
+
     // Keep language separate: switching UI must never change permission to share.
     internal sealed partial class Settings
     {

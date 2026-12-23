@@ -19,6 +19,6 @@
 2. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application named **Codex**. Copy its **Application ID** from **General Information**.
 3. Paste the ID into the app, enable **Share my activity** in Discord and click **Show in Discord**.
 
-For the animated card above, enable **Show current action** and **Animated icon**. Messages, commands and project names stay private.
+For the animated card above, turn on **Codex actions** and **Animation** under **Activity**. Messages, commands and project names stay private.
 
 [User guide](docs/guide.md)　·　[Releases](https://github.com/tsushima52/codex-presence/releases)　·　[Build](docs/build.md)　·　[MIT](LICENSE)

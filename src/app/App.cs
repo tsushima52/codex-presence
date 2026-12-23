@@ -16,7 +16,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.2.5.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace LocalPresence
 {
@@ -25,7 +25,9 @@ namespace LocalPresence
         internal readonly Window Window;
         internal T Part<T>(string name) where T : class { return (T)body.FindName(name); }
         UserControl body;
-        bool english;
+        bool english, settingsOpen;
+        string savedId;
+        internal const int ClientWidth = 478;
         TextBox input;
         string T(string ru, string en) { return english ? en : ru; }
         CheckBox useAsset;
@@ -69,14 +71,22 @@ namespace LocalPresence
             restoreSharing = restore && Format.ValidId(id);
             Window = new Window {
                 Title = "Codex · Discord Presence", WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                ResizeMode = ResizeMode.CanMinimize, SizeToContent = SizeToContent.Height, Background = Paint("#17181D"),
-                MaxHeight = Math.Max(340, SystemParameters.WorkArea.Height - 28),
-                Width = Math.Min(616, SystemParameters.WorkArea.Width - 8), Icon = Bitmap("codex.png")
+                ResizeMode = ResizeMode.CanMinimize, SizeToContent = SizeToContent.Height, Background = Paint("#14151C"),
+                MaxHeight = Math.Max(260, SystemParameters.WorkArea.Height - 24),
+                Width = Math.Min(ClientWidth + 16, SystemParameters.WorkArea.Width - 8), Icon = Bitmap("codex.png")
             };
             english = settings.English;
             autoUpdate = settings.AutoUpdate;
             activityMode = settings.Actions;
-            LoadBody(id, key, restoreSharing, String.IsNullOrEmpty(id), false);
+            savedId = Format.ValidId(id) ? id : null;
+            LoadBody(id, key);
+            Window.SizeChanged += delegate(object sender, SizeChangedEventArgs e)
+            {
+                if (!Window.IsLoaded || !e.HeightChanged || e.NewSize.Height <= e.PreviousSize.Height) return;
+                var area = SystemParameters.WorkArea;
+                if (Window.Top >= area.Top && Window.Top <= area.Bottom && Window.Top + Window.ActualHeight > area.Bottom)
+                    Window.Top = Math.Max(area.Top, area.Bottom - Window.ActualHeight - 8);
+            };
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += delegate { Clock(); };
             Window.StateChanged += delegate { if (Window.WindowState == WindowState.Minimized) Window.Hide(); };
@@ -90,17 +100,18 @@ namespace LocalPresence
             };
         }
 
-        void LoadBody(string id, bool key, bool autoShare, bool guideVisible, bool iconHelp)
+        void LoadBody(string id, bool key)
         {
-            using (var stream = Resource(english ? "Window.en.xaml" : "Window.xaml"))
+            using (var stream = Resource("Window.xaml"))
                 body = (UserControl)XamlReader.Load(stream);
+            Localize();
             Window.Content = body;
             input = Part<TextBox>("IdInput");
             useAsset = Part<CheckBox>("UseAsset");
             automatic = Part<CheckBox>("AutoStart");
             resume = Part<CheckBox>("Resume");
             automatic.IsChecked = startup.Enabled;
-            resume.IsChecked = autoShare;
+            resume.IsChecked = restoreSharing;
             automatic.Click += delegate
             {
                 if (!startup.Set(automatic.IsChecked == true))
@@ -122,14 +133,13 @@ namespace LocalPresence
                 if (!saved) WarnSettings();
             };
             power = Part<Button>("Power");
-            if (animatedIcon != null) animatedIcon.Dispose();
             animatedIcon = new AnimatedIcon(Part<Image>("Logo"), Window.Icon);
-            Guide(guideVisible);
+            Guide(false);
             useAsset.IsChecked = key;
             input.Text = id;
             input.TextChanged += delegate { Validate(); };
             input.GotKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#8C9CFF"); };
-            input.LostKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#4B4D5C"); };
+            input.LostKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#46495E"); };
             Part<Button>("Help").Click += delegate { Guide(Part<Border>("Guide").Visibility != Visibility.Visible); };
             Part<Button>("IconHelp").Click += delegate
             {
@@ -143,24 +153,59 @@ namespace LocalPresence
             Part<Button>("Export").Click += delegate { Export(); };
             Part<Button>("Minimize").Click += delegate { Window.Hide(); };
             power.Click += delegate { Toggle(); };
-            SetPublishButton(sharingId != null);
-            SetIconHelp(iconHelp);
+            SetPublishButton(false);
+            SetIconHelp(false);
+            WaitingForData();
+            Part<RadioButton>("SettingsTab").Checked += delegate { ShowPage(true); };
+            Part<RadioButton>("ActivityTab").Checked += delegate { ShowPage(false); };
             BindActivity();
             BindUpdates();
             var language = Part<ComboBox>("LanguageBox");
+            language.SelectedIndex = english ? 1 : 0;
             language.SelectionChanged += delegate
             {
                 if (language.SelectedIndex < 0 || (language.SelectedIndex == 1) == english) return;
                 english = language.SelectedIndex == 1;
                 bool remembered = settings.SaveLanguage(english);
-                LoadBody(input.Text, useAsset.IsChecked == true, resume.IsChecked == true,
-                    Part<Border>("Guide").Visibility == Visibility.Visible,
-                    Part<StackPanel>("IconGuide").Visibility == Visibility.Visible);
-                UpdateTrayLabels();
+                Localize();
+                Guide(Part<Border>("Guide").Visibility == Visibility.Visible);
+                SetIconHelp(Part<StackPanel>("IconGuide").Visibility == Visibility.Visible);
+                SetPublishButton(sharingId != null);
+                UpdateText();
+                Validate();
                 if (latest != null) Display(latest);
+                else WaitingForData();
+                UpdateTrayLabels();
                 if (!remembered) Notice(T("Не удалось запомнить язык.", "Could not save your language preference."));
             };
             Validate();
+        }
+
+        void WaitingForData()
+        {
+            if (sharingId == null) Status(T("Предпросмотр", "Preview"), "#BCB9FF");
+            else Status(T("Подключаюсь", "Connecting"), "#AAB3D4");
+            Part<TextBlock>("Line").Text = T("Проверяю данные Codex…", "Checking Codex…");
+            Part<StackPanel>("ClockPanel").Visibility = Visibility.Collapsed;
+        }
+
+        void ShowPage(bool preferences)
+        {
+            settingsOpen = preferences;
+            Part<StackPanel>("ActivityPage").Visibility = ShowIf(!settingsOpen);
+            Part<StackPanel>("SettingsPage").Visibility = ShowIf(settingsOpen);
+            ShowConnection();
+            Part<ScrollViewer>("PageScroll").ScrollToHome();
+            RenderActivity();
+            UpdateText();
+        }
+
+        void ShowConnection()
+        {
+            var panel = Part<StackPanel>("Connection");
+            panel.Visibility = ShowIf(settingsOpen || (sharingId == null && input.Text.Trim() != savedId));
+            panel.Margin = settingsOpen ? new Thickness(0) : new Thickness(0, 9, 0, 0);
+            Part<TextBlock>("Locked").Visibility = ShowIf(sharingId != null);
         }
 
         void SetIconHelp(bool show)
@@ -200,14 +245,7 @@ namespace LocalPresence
         void Guide(bool show)
         {
             Part<Border>("Guide").Visibility = ShowIf(show);
-            Part<Button>("Help").Content = show ? T("Скрыть инструкцию", "Hide instructions") : T("Где взять ID?", "Where do I find my ID?");
-            if (Window.IsLoaded)
-                Window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(delegate
-                {
-                    var r = SystemParameters.WorkArea;
-                    if (Window.Top >= r.Top && Window.Top <= r.Bottom && Window.Top + Window.ActualHeight > r.Bottom)
-                        Window.Top = Math.Max(r.Top, r.Bottom - Window.ActualHeight - 8);
-                }));
+            Part<Button>("Help").Content = show ? T("Скрыть подсказку", "Hide instructions") : T("Где взять ID?", "Where to find it?");
         }
         void Validate()
         {
@@ -225,8 +263,10 @@ namespace LocalPresence
         }
         void Status(string label, string color)
         {
-            Part<TextBlock>("Status").Text = label;
-            Part<System.Windows.Shapes.Ellipse>("Dot").Fill = Paint(color);
+            var text = Part<TextBlock>("Status");
+            text.Text = label;
+            text.Foreground = Part<System.Windows.Shapes.Ellipse>("Dot").Fill = Paint(color);
+            Part<Border>("StatusBadge").Background = Paint("#19" + color.Substring(1));
             if (tray != null) tray.Text = "Codex · " + label;
         }
         string TranslateError(string message)
@@ -264,31 +304,29 @@ namespace LocalPresence
             RenderActivity();
             bool open = state.Started > 0;
             Part<StackPanel>("ClockPanel").Visibility = ShowIf(open);
-            Part<Border>("Card").Opacity = state.Ready ? 1 : .68;
             Part<TextBlock>("Line").Text = !open ? T("Открой Codex на компьютере", "Open Codex Desktop") :
                 (state.Ready ? state.Line : T("Ожидаю данные о модели", "Waiting for model details"));
             Clock();
             string hint;
-            if (!open) hint = T("При закрытом Codex активность не отображается.", "Activity stays hidden while Codex is closed.");
-            else if (!state.Ready) hint = T("Отправь сообщение в Codex, чтобы появились данные модели.", "Send a message in Codex to get model details.");
+            if (!open) hint = T("Активность скрыта", "Activity hidden");
+            else if (!state.Ready) hint = T("Отправь сообщение в Codex", "Send a message in Codex");
             else if (state.Info.Week.HasValue)
             {
                 DateTime t = DateTimeOffset.FromUnixTimeSeconds(state.Info.LimitTime).LocalDateTime;
                 string stamp = t.ToString(t.Date == DateTime.Today ? "HH:mm" : (english ? "MMM d, HH:mm" : "dd.MM HH:mm"), CultureInfo.InvariantCulture);
-                hint = T("Лимит обновлён в ", "Limit updated at ") + stamp + T("     ·     Таймер с запуска Codex", "     ·     Timer since Codex started");
-                if (t.Date != DateTime.Today) hint = T("Данные от ", "Last update ") + stamp + T("     ·     Таймер с запуска Codex", "     ·     Timer since Codex started");
+                hint = T("Лимит обновлён ", "Limit updated ") + stamp;
             }
-            else hint = T("Codex пока не сообщил недельный остаток. Процент временно скрыт.", "Waiting for Codex to report the remaining weekly allowance.");
+            else hint = T("Жду данные о лимите", "Waiting for limit data");
             Part<TextBlock>("Source").Text = hint;
             if (sharingId == null)
             {
-                Status(T("Предпросмотр", "Preview"), "#AAB3D4");
+                Status(T("Предпросмотр", "Preview"), "#BCB9FF");
                 Validate();
                 if (state.Error != null) Notice(TranslateError(state.Error));
                 return;
             }
             if (state.Error != null) Status(T("Нет связи", "Disconnected"), "#F8B968");
-            else if (state.Active) Status(T("В Discord", "Sharing"), "#6DD49B");
+            else if (state.Active) Status(T("В Discord", "Sharing"), "#76E5AE");
             else Status(T("Ожидаю Codex", "Waiting for Codex"), "#F8B968");
             Notice(TranslateError(state.Error) ?? (saved ? null : T("Не удалось запомнить ID на этом компьютере.", "Could not save the application ID on this computer.")));
         }
@@ -296,9 +334,14 @@ namespace LocalPresence
         void SetPublishButton(bool publish)
         {
             input.IsReadOnly = publish;
+            ShowConnection();
             useAsset.IsEnabled = !publish && activityMode != ActivityMode.Animated;
             power.Content = publish ? T("Скрыть из Discord", "Hide from Discord") : T("Показывать в Discord", "Show in Discord");
-            power.Background = Paint(publish ? "#A73549" : "#5865F2");
+            power.Tag = publish ?
+                "M2,2 L16,16 M4,5 Q2,7 1,9 Q5,16 12,13 M7,4 Q13,2 17,9 L15,12 M7,8 A2.4,2.4 0 0 0 10,11" :
+                "M1,9 Q9,-2 17,9 Q9,20 1,9 Z M6.5,9 A2.5,2.5 0 1 1 11.5,9 A2.5,2.5 0 1 1 6.5,9";
+            power.Background = Paint(publish ? "#2C2E3E" : "#6058DB");
+            Part<Button>("Minimize").Background = Paint(publish ? "#6058DB" : "#2C2E3E");
         }
 
         void Toggle()
@@ -308,7 +351,11 @@ namespace LocalPresence
             sharingId = publish ? input.Text.Trim() : null;
             saveAfterAck = publish;
             saved = true;
-            if (publish) Guide(false);
+            if (publish)
+            {
+                Guide(false);
+                Part<RadioButton>("ActivityTab").IsChecked = true;
+            }
             SetPublishButton(publish);
             Status(publish ? T("Подключаюсь", "Connecting") : T("Отключаюсь", "Disconnecting"), "#AAB3D4");
             Notice(null);
@@ -376,6 +423,7 @@ namespace LocalPresence
                     if (state.Active && saveAfterAck)
                     {
                         saved = settings.Save(sharingId, useAsset.IsChecked == true, resume.IsChecked == true);
+                        if (saved) savedId = sharingId;
                         saveAfterAck = false;
                         if (!saved) WarnSettings();
                     }

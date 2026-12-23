@@ -87,9 +87,10 @@ namespace LocalPresence
             Part<TextBlock>("ActionLabel").Text = Activity.Details(mode, kind);
             bool moving = mode == ActivityMode.Animated;
             var logo = Part<Image>("Logo");
-            logo.Width = logo.Height = moving ? 86 : 108;
-            logo.Margin = moving ? new Thickness(0,4,0,4) : new Thickness(-4,-7,-3,-7);
-            animatedIcon.Show(moving ? Activity.Motion(kind) : null, Window.IsVisible && SystemParameters.ClientAreaAnimation);
+            logo.Width = logo.Height = moving ? 80 : 96;
+            logo.Margin = new Thickness(moving ? 0 : -8);
+            animatedIcon.Show(moving ? Activity.Motion(kind) : null,
+                Window.IsVisible && !settingsOpen && SystemParameters.ClientAreaAnimation);
         }
     }
 }
