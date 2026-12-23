@@ -1,19 +1,35 @@
-## English
+## New menu · Two tabs
 
-**Codex Discord Presence 1.3.0** splits the window into two tabs.
+- **Activity** — preview your Discord card, show or hide it, and toggle action labels and animation.
+- **Settings** — find your saved Application ID, start with Codex, resume sharing and manage updates.
 
-- **Activity** shows the card preview, sharing status and switches for **Codex actions** and **Animation**. On first launch, enter your **Application ID** here. Click **Where to find it?** for instructions.
-- **Settings** keeps your saved ID, **Start with Codex**, **Resume sharing** and **Auto-update** together. Click **Check now** to check for a new release.
+<details>
+<summary><strong>See both tabs</strong></summary>
 
-To upgrade, use **Check now → Install** or download **CodexPresence.exe** below. For a manual update, choose **Exit** in the tray, replace the file in its original folder and launch it again. Your preferences and startup shortcut stay in place.
+| Activity | Settings |
+| :---: | :---: |
+| ![Discord card and sharing controls](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/activity-en.png) | ![Sample ID, startup and update controls](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/settings-en.png) |
 
-## Русский
+</details>
 
-В **Codex Discord Presence 1.3.0** окно разделено на две вкладки.
+To update, click **Check now → Install**. Your preferences and startup shortcut stay in place.
 
-- На вкладке **«Активность»** видны карточка, статус показа и переключатели **«Действия Codex»** и **«Анимация»**. При первом запуске введи здесь **Application ID**. Нажми **«Где взять ID?»**, чтобы раскрыть подсказку.
-- На вкладке **«Настройки»** собраны сохранённый ID и параметры **«Запускать вместе с Codex»**, **«Возобновлять показ»** и **«Автообновление»**. Для ручной проверки обновлений нажми **«Проверить»**.
+## Новое меню · Две вкладки
 
-Чтобы обновиться, выбери **«Проверить» → «Установить»** или скачай **CodexPresence.exe** ниже. При ручной замене выбери «Выход» в трее, замени файл в прежней папке и запусти его снова. Настройки и ярлык автозапуска сохранятся.
+- **Активность** — посмотри, как выглядит карточка в Discord. Здесь можно включить показ, подписи действий и анимацию значка.
+- **Настройки** — найди сохранённый Application ID, настрой автозапуск, возобновление показа и обновления.
 
-Windows 10/11 x64 · EN / RU · SHA-256 — **SHA256SUMS.txt**
+<details>
+<summary><strong>Посмотреть обе вкладки</strong></summary>
+
+| Активность | Настройки |
+| :---: | :---: |
+| ![Карточка Discord и управление показом](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/activity-ru.png) | ![Пример ID приложения, автозапуск и обновления](https://raw.githubusercontent.com/tsushima52/codex-presence/d94ad531c3b7dfe3879538d0b3ce7b3e4c1c59e7/docs/images/v1.3.0/settings-ru.png) |
+
+</details>
+
+Чтобы обновиться, нажми **«Проверить» → «Установить»**. Настройки и ярлык автозапуска сохранятся.
+
+---
+
+[**CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.0/CodexPresence.exe) · Windows 10/11 x64 · [English guide](https://github.com/tsushima52/codex-presence/blob/main/docs/guide.md) · [Справка на русском](https://github.com/tsushima52/codex-presence/blob/main/docs/guide.ru.md) · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.0/SHA256SUMS.txt)

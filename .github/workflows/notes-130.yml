@@ -1,0 +1,39 @@
+name: Update the v1.3.0 menu description
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/notes-130.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    if: >-
+      github.repository_id == '1508189720' &&
+      github.repository == 'tsushima52/codex-presence' &&
+      github.event.before == 'e00f2098598469e9b314f222e7d235d110102955'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Edit only the existing release body
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$endpoint/latest" > "$RUNNER_TEMP/previous.json"
+          jq -e '.id == 494161725 and .tag_name == "v1.3.0" and .target_commitish == "e00f2098598469e9b314f222e7d235d110102955" and .author.login == "github-actions[bot]" and any(.assets[]; .name == "CodexPresence.exe" and .digest == "sha256:531e94af454e2c88f446e1ecdcd5414b8b473420a72e8d6acafb507a97faf8bf")' "$RUNNER_TEMP/previous.json"
+          id=$(jq -er '.id' "$RUNNER_TEMP/previous.json")
+          gh api --method PATCH "$endpoint/$id" -F body=@docs/RELEASE.md > "$RUNNER_TEMP/updated.json"
+          jq -e --rawfile notes docs/RELEASE.md --slurpfile prev "$RUNNER_TEMP/previous.json" '
+            def identity: [.id, .tag_name, .name, .target_commitish, .author.id, .published_at, (.assets | map([.id, .digest]) | sort)];
+            (.body | gsub("\r";"") | rtrimstr("\n")) == ($notes | rtrimstr("\n")) and
+            identity == ($prev[0] | identity)
+          ' "$RUNNER_TEMP/updated.json"
