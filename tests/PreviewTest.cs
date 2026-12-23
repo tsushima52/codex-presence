@@ -101,7 +101,8 @@ internal static class PreviewTest
                     "Language must not change the activity category");
                 if (docs)
                 {
-                    Directory.CreateDirectory("docs");
+                    string docsDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "docs", "images"));
+                    Directory.CreateDirectory(docsDir);
                     view.Part<TextBlock>("Elapsed").Text = "2:21:09";
                     view.Part<TextBlock>("Source").Text = lang == 0 ?
                         "Пример карточки     ·     Таймер с запуска Codex" : "Sample activity     ·     Timer since Codex started";
@@ -109,7 +110,7 @@ internal static class PreviewTest
                     surface.Measure(new Size(598, double.PositiveInfinity));
                     surface.Arrange(new Rect(0,0,598,surface.DesiredSize.Height));
                     surface.UpdateLayout();
-                    Save(surface, lang == 0 ? "docs/preview-ru.png" : "docs/preview-en.png", 24);
+                    Save(surface, Path.Combine(docsDir, lang == 0 ? "preview-ru.png" : "preview-en.png"), 24);
                 }
             }
             var content = view.Part<StackPanel>("ContentPanel");

@@ -2,7 +2,7 @@ name: Build and publish Windows release
 on:
   push:
     branches: [main]
-    paths: [VERSION, .github/workflows/release.yml]
+    paths: [src/VERSION, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,18 +26,20 @@ jobs:
     outputs:
       tag: ${{ steps.checksum.outputs.tag }}
       sha256: ${{ steps.checksum.outputs.sha256 }}
+      published: ${{ steps.publish.outputs.published }}
     steps:
       - name: Check out the published commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Build and test without external packages
         shell: pwsh
         run: |
           $report = [Collections.Generic.List[string]]::new()
           try {
-            .\build.ps1 -Tests | ForEach-Object {
+            .\src\build.ps1 -Tests | ForEach-Object {
               $report.Add([string]$_)
               Write-Output $_
             }
@@ -52,27 +54,36 @@ jobs:
         id: checksum
         shell: pwsh
         run: |
-          $version = (Get-Content -LiteralPath VERSION -Raw).Trim()
+          $version = (Get-Content -LiteralPath src/VERSION -Raw).Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid VERSION' }
-          if ((Get-Item CodexPresence.exe).VersionInfo.FileVersion -ne "$version.0") { throw 'Version mismatch' }
-          $hash = (Get-FileHash CodexPresence.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  CodexPresence.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+          if ((Get-Item bin/CodexPresence.exe).VersionInfo.FileVersion -ne "$version.0") { throw 'Version mismatch' }
+          $hash = (Get-FileHash bin/CodexPresence.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  CodexPresence.exe" | Set-Content bin/SHA256SUMS.txt -Encoding ascii
           "TAG=v$version" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
           "tag=v$version" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
           "sha256=$hash" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
 
       - name: Publish only a new version
+        id: publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:TAG CodexPresence.exe SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Codex Discord Presence $env:TAG · Windows x64 · EN / RU" --notes-file RELEASE.md
+          $existing = git tag --list $env:TAG
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot check for an existing tag.' }
+          if ($existing -eq $env:TAG) {
+            Write-Output "Keeping existing release $env:TAG."
+            exit 0
+          }
+          gh release create $env:TAG bin/CodexPresence.exe bin/SHA256SUMS.txt --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Codex Discord Presence $env:TAG · Windows x64 · EN / RU" --notes-file docs/RELEASE.md
           if ($LASTEXITCODE -ne 0) { throw 'Release was not published. Existing tags and assets are never overwritten.' }
+          "published=true" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
 
   # Update clients match this completed job against the exact release bytes.
   # This is GitHub Actions metadata, not a publisher's digital signature.
   release-proof:
     needs: release
+    if: needs.release.outputs.published == 'true'
     name: CodexPresence.exe ${{ needs.release.outputs.tag }} sha256:${{ needs.release.outputs.sha256 }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
