@@ -1,21 +1,23 @@
-## 1.3.1 · Optional online count
+## 1.3.2 · New look and public online count
 
-**Settings → Join the online count** is off by default. The maintainer sees one private total of participating sessions currently sharing in Discord. There’s no participant list or history.
+Both languages get smoother tabs and switches. A new bar shows your remaining weekly allowance inside the app. Your Discord card stays the same.
 
-- After Discord confirms your activity, the app sends a temporary session ID about every 30 seconds. Cloudflare can see your IP address. The counter keeps only the ID hash and expiration time in memory.
-- Hiding the card, opting out or quitting sends an end signal when possible. If the connection drops, the session expires 90 seconds after the last signal.
+- The number beside the green dot shows participating Discord sessions. A dash means the total is unavailable.
+- Choose **Keep on** or **Turn off** in the notice. **Participation turns on automatically** after 15 seconds with the window active and the notice visible. Starting in the tray waits until you open the window. Change **Settings → Join the online count** at any time.
+- While the window is open, it checks the total every five seconds even if you opt out. These checks send no session ID. Cloudflare sees your IP address. The private 1.3.1 count stays separate.
 
-Use **Settings → Check now → Install** to update. Your saved settings stay in place. [How the online count works](https://github.com/tsushima52/codex-presence/blob/v1.3.1/docs/guide.md#online-count)
+[How the count works](https://github.com/tsushima52/codex-presence/blob/v1.3.2/docs/guide.md#online-count) · Update via **Settings → Check now → Install**.
 
-## 1.3.1 · Счётчик онлайн по желанию
+## 1.3.2 · Новый интерфейс и общий счётчик онлайн
 
-В **«Настройках»** появился переключатель **«Участвовать в счётчике онлайн»**. По умолчанию он выключен. Автор видит только общее число активных сеансов с включённым счётчиком. Списка участников и истории нет.
+В обеих языковых версиях вкладки и переключатели меняются плавно. Новая полоска в приложении показывает остаток недельного лимита. Карточка в Discord осталась прежней.
 
-- После подтверждения активности от Discord утилита отправляет временный ID сеанса примерно раз в 30 секунд. Cloudflare видит IP-адрес. Счётчик хранит в оперативной памяти только хеш ID и срок действия.
-- Если скрыть карточку, отключить опцию или выйти, утилита по возможности сообщает о завершении сеанса. При обрыве связи сеанс перестаёт учитываться через 90 секунд после последнего сигнала.
+- Число рядом с зелёной точкой показывает, сколько сеансов участвует в счётчике. Прочерк означает, что итог недоступен.
+- В уведомлении выбери **«Оставить включённым»** или **«Отключить»**. Если оставить уведомление в активном окне на 15 секунд, **участие включится автоматически**. При первом запуске в трее утилита дождётся открытия окна. Измени выбор в любой момент в **«Настройках» → «Участвовать в счётчике онлайн»**.
+- Пока окно открыто, утилита запрашивает итог раз в пять секунд даже после отказа от участия. Запрос не содержит ID сеанса. Cloudflare видит IP-адрес. Закрытый счётчик версии 1.3.1 остаётся отдельным.
 
-Чтобы обновиться, открой **«Настройки» → «Проверить» → «Установить»**. Сохранённые настройки останутся на месте. [Как работает счётчик](https://github.com/tsushima52/codex-presence/blob/v1.3.1/docs/guide.ru.md#счётчик-онлайн)
+[Как работает счётчик](https://github.com/tsushima52/codex-presence/blob/v1.3.2/docs/guide.ru.md#счётчик-онлайн) · Для обновления выбери **«Настройки» → «Проверить» → «Установить»**.
 
 ---
 
-[**CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.1/CodexPresence.exe) · Windows 10/11 x64 · EN / RU · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.1/SHA256SUMS.txt)
+[**CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.2/CodexPresence.exe) · Windows 10/11 x64 · EN / RU · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.2/SHA256SUMS.txt)

@@ -2,23 +2,23 @@
 
 [← Project](../README.md) · **English** · [Русский](guide.ru.md)
 
-[Settings](#settings) · [Action labels](#action-labels) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [Updates](#updates)
+[Settings](#settings) · [Online count](#online-count) · [Action labels](#action-labels) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [Updates](#updates)
 
 **Windows 10/11 x64** · .NET Framework 4.8 · Discord Desktop · Codex Desktop
 
-Open **Activity** to preview your card and check whether it’s live. Open **Settings** for your saved Application ID, startup and updates.
+Open **Activity** to preview the card and see the remaining weekly allowance on a separate bar. The bar appears only in the app. Discord still shows the percentage as `week` when available. Both English and Russian now have smooth transitions between tabs and animated switches.
 
 <details>
 <summary><strong>First launch · Get an Application ID and preview your card</strong></summary>
 
 1. [Download CodexPresence.exe](https://github.com/tsushima52/codex-presence/releases/latest/download/CodexPresence.exe) to a writable local folder. The portable app is unsigned. Run it without administrator privileges.
-2. Open Codex and Discord on the same PC. On first launch, **Activity** shows a private preview and an **Application ID** field. Click **Where to find it?** to expand the instructions.
+2. Open Codex and Discord on the same PC. Review the [online count notice](#online-count). On **Activity**, click **Where to find it?** beside **Application ID** for setup help.
 3. In the [Discord Developer Portal](https://discord.com/developers/applications), select **New Application**, name it **Codex** and click **Create**. The name becomes your card title. You can reuse an app you own.
 4. Copy the numeric **Application ID** from **General Information** and paste it into **Activity**. **Never enter a password, token or client secret.** No bot invitation is needed.
 5. In Discord, open **User Settings → Activity Privacy**, enable **Share my activity** and [choose your audience](https://support.discord.com/hc/en-us/articles/7931156448919).
 6. Check the preview, click **Show in Discord** and open your Discord profile.
 
-<p align="center"><img src="images/preview-en.png" width="478" alt="First launch of the Activity tab with the card preview, action switches and Application ID field."></p>
+<p align="center"><img src="images/activity-en.png" width="478" alt="Activity after setup with a sample Discord card and weekly allowance bar."></p>
 
 </details>
 
@@ -30,7 +30,7 @@ Open **Activity** to preview your card and check whether it’s live. Open **Set
 | **Start with Codex** | Adds a Windows Startup shortcut. At sign-in, the app waits for Codex and starts in the tray. |
 | **Resume sharing** | Turn this on, then click **Show in Discord**. Once Discord accepts the card, future launches can share automatically. Turning it off takes effect next launch. |
 | **Auto-update** | Checks for new releases in the background. Use **Check now** for a manual check. |
-| **Join the online count** | Off by default. Include your current sharing session in the project’s [private online count](#online-count). |
+| **Join the online count** | Controls whether your active Discord sharing session contributes to the [public total](#online-count). You can change this at any time. |
 
 **To tray** keeps sharing. Click the tray icon to reopen the window. **Hide from Discord** removes the card immediately and turns off **Resume sharing**. **×** and **Exit** quit the app.
 
@@ -95,11 +95,15 @@ Your audience can see the model, remaining allowance and optional action label. 
 
 ### Online count
 
-The app sends nothing to the counter unless you enable **Settings → Join the online count**. The maintainer sees only the total number of participating sessions currently sharing in Discord. One person can have multiple sessions. There’s no participant list or activity history.
+The number beside the green dot estimates how many participating sessions are sharing in Discord. It’s a read-only indicator. A dash (`—`) means the count is unavailable. Only the total is public. One person can have multiple sessions.
 
-- **While sharing.** After Discord confirms your activity, the app sends a signal about every 30 seconds. The request body contains only a random, temporary session ID (32 hexadecimal characters). It includes no Discord ID, account details or project data. Cloudflare handles the connection and can see your IP address. Rate limiting uses a short-lived hash of the IP address and current minute. Your choice persists until you opt out.
-- **Storage.** The counter keeps only a hash of the ID and its expiration time in memory. The app never writes the session ID to disk or assigns a permanent installation ID. The local file `usage-client.txt` stores only your on/off choice.
-- **When sharing ends.** If you hide the card, disable the option or quit, the app tries to end the session using the same ID. If the connection drops, the session stops counting 90 seconds after the last signal.
+**Participation defaults to on.** On first launch or upgrade from 1.3.1, choose **Keep on** or **Turn off** in the notice. If you take no action, participation starts after 15 seconds. The countdown runs only while the window is active and the notice is fully visible. Hovering over the notice or focusing a button pauses it. Starting in the tray waits until you open the window. The same rules apply to the maintainer.
+
+Change **Settings → Join the online count** at any time. The app saves only `on` or `off` in `usage-online.txt`. The private count in 1.3.1 and its preference stay separate from the public count.
+
+- **Viewing the total.** While the window is visible, the app requests the total every five seconds, even if you opt out. These requests send no session ID. Cloudflare sees your IP address for both reads and updates. Hiding the window stops these reads.
+- **Participating.** Once Discord confirms sharing, the app sends a temporary random session ID about every 30 seconds, including in the tray. The request body contains only the ID. The app keeps it in memory. The counter stores its hash and expiration time in memory. No Discord ID, messages or project data are sent to the counter.
+- **Leaving.** Hiding the Discord card, opting out or quitting sends an end signal when possible. Otherwise the session expires 90 seconds after its last signal.
 
 ## Updates
 

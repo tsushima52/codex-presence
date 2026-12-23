@@ -28,9 +28,16 @@ export class PresenceBucket extends DurableObject {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await serve(request, env, (a, b) => crypto.subtle.timingSafeEqual(a, b));
+      let cache;
+      if (request.method === 'GET' && new URL(request.url).pathname === '/v2/online') {
+        try {
+          const edge = globalThis.caches?.default;
+          if (typeof edge?.match === 'function' && typeof edge.put === 'function') cache = edge;
+        } catch { /* Fall back to an uncached read. */ }
+      }
+      return await serve(request, env, (a, b) => crypto.subtle.timingSafeEqual(a, b), cache, ctx);
     } catch {
       return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }

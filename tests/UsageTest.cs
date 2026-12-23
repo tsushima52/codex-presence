@@ -80,24 +80,38 @@ internal static class UsageTest
         return new UsageCounter(folder, target ?? Url, mock, () => Interlocked.Read(ref now));
     }
 
-    static void CheckFlag()
+    static void CheckFlag(string expected = "on")
     {
         var files = Directory.GetFiles(folder);
         Check(files.Length == 1 && files[0] == flag, "unexpected persistent data");
         var data = File.ReadAllBytes(flag);
-        Check(data.Length == 2 && data[0] == 'o' && data[1] == 'n', "only the literal consent value may persist");
+        Check(Encoding.ASCII.GetString(data) == expected, "only the exact on/off choice may persist");
     }
 
     static void Basic()
     {
         var mock = new Mock();
         var first = Counter(mock);
-        Check(!first.Enabled && !first.Excluded, "off by default");
+        Check(!first.Enabled && !first.Excluded && !first.HasChoice, "new profile, no consent");
         first.Confirmed();
         first.Pause();
-        Check(first.SetEnabled(false) && !Directory.Exists(folder), "off must not create storage");
+        Check(!Directory.Exists(folder), "no files before a decision");
         mock.Expect(first, "");
-        Check(first.SetEnabled(true) && first.Enabled, "explicit opt-in");
+        Check(first.SetEnabled(false) && !first.Enabled && first.HasChoice, "explicit off is a decision");
+        CheckFlag("off");
+        using (var again = Counter(mock))
+        {
+            Check(again.HasChoice && !again.Enabled, "explicit off survives restart");
+            again.Confirmed();
+            mock.Expect(again, "");
+        }
+        mock.Expect(first, "");
+        using (var old = File.Open(flag, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var reader = new StreamReader(old))
+        {
+            Check(first.SetEnabled(true) && first.Enabled && first.HasChoice, "explicit opt-in");
+            Check(reader.ReadToEnd() == "off", "replacement must not modify the old file in place");
+        }
         CheckFlag();
         mock.Expect(first, "");
         first.Confirmed();
@@ -125,11 +139,12 @@ internal static class UsageTest
 
         using (var second = Counter(mock))
         {
-            Check(second.Enabled, "consent survives restart");
+            Check(second.Enabled && second.HasChoice, "consent survives restart");
             second.Confirmed();
             mock.Expect(second, "on,on,leave,on,leave,on");
             Check(mock.Ids[5] != mock.Ids[0], "restart must use an unrelated ID");
-            Check(second.SetEnabled(false) && !second.Enabled && !File.Exists(flag), "opt-out removes consent");
+            Check(second.SetEnabled(false) && !second.Enabled && second.HasChoice, "opt-out persists off");
+            CheckFlag("off");
             now += 90000;
             second.Confirmed();
             mock.Expect(second, "on,on,leave,on,leave,on,leave");
@@ -137,35 +152,106 @@ internal static class UsageTest
         }
     }
 
-    static void Policies()
+    static void Migration()
     {
-        foreach (var marker in new[] { "usage-owner.key", "usage-excluded.txt" })
+        var old = Path.Combine(folder, "usage-client.txt");
+        File.Delete(flag);
+        foreach (string value in new[] { "on", "off", "" })
         {
             var mock = new Mock();
-            var path = Path.Combine(folder, marker);
-            File.WriteAllText(path, "fixture");
-            using (var locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+            File.WriteAllText(old, value, Encoding.ASCII);
+            using (var locked = File.Open(old, FileMode.Open, FileAccess.Read, FileShare.None))
             using (var c = Counter(mock))
             {
-                Check(c.Excluded && !c.Enabled && !c.SetEnabled(true), "excluded owner");
+                Check(!c.HasChoice && !c.Enabled && !File.Exists(flag), "no inherited public reporting");
                 c.Confirmed();
                 mock.Expect(c, "");
+                Check(c.SetEnabled(true) && c.Enabled && c.HasChoice, "public reporting enabled separately");
+                c.Confirmed();
+                mock.Expect(c, "on");
+                Check(c.SetEnabled(false) && c.HasChoice && !c.Enabled, "separate public opt-out");
+                mock.Expect(c, "on,leave");
             }
-            File.Delete(path);
+            Check(File.ReadAllText(old) == value, "private counter rollback preference unchanged");
+            File.Delete(flag);
+        }
+        File.Delete(old);
+        File.WriteAllBytes(flag, new byte[0]);
+        var empty = new Mock();
+        using (var c = Counter(empty))
+        {
+            Check(!c.HasChoice && !c.Enabled, "empty preference has no decision");
+            c.Confirmed();
+            empty.Expect(c, "");
+            Check(c.SetEnabled(true) && c.Enabled, "empty file allows explicit choice");
+            Check(c.SetEnabled(false) && !c.Enabled && c.HasChoice, "off after empty file");
+        }
+    }
+
+    static void Policies()
+    {
+        string key = Path.Combine(folder, "usage-owner.key");
+        string marker = Path.Combine(folder, "usage-excluded.txt");
+        foreach (bool withMarker in new[] { false, true })
+        {
+            File.Delete(flag);
+            var mock = new Mock();
+            File.WriteAllText(key, "fixture");
+            if (withMarker) File.WriteAllText(marker, "fixture");
+            using (var locked = File.Open(key, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                using (var c = Counter(mock))
+                {
+                    Check(!c.Excluded && !c.HasChoice && !c.Enabled, "owner follows normal consent flow");
+                    c.Confirmed();
+                    mock.Expect(c, "");
+                    Check(c.SetEnabled(true) && c.HasChoice && c.Enabled, "owner can participate");
+                    c.Confirmed();
+                    mock.Expect(c, "on");
+                    c.Pause();
+                    mock.Expect(c, "on,leave");
+                }
+                using (var again = Counter(mock))
+                {
+                    Check(again.Enabled && again.HasChoice, "owner decision survives restart");
+                    again.Confirmed();
+                    mock.Expect(again, "on,leave,on");
+                    Check(again.SetEnabled(false) && !again.Enabled && again.HasChoice, "owner can opt out");
+                    mock.Expect(again, "on,leave,on,leave");
+                }
+            }
+            Check(File.ReadAllText(key) == "fixture", "owner key must remain intact");
+            File.Delete(key);
+            if (withMarker) File.Delete(marker);
+        }
+        File.WriteAllText(marker, "fixture");
+        var excluded = new Mock();
+        using (var locked = File.Open(marker, FileMode.Open, FileAccess.Read, FileShare.None))
+        using (var c = Counter(excluded))
+        {
+            Check(c.Excluded && !c.Enabled && !c.SetEnabled(true), "standalone legacy exclusion");
+            c.Confirmed();
+            excluded.Expect(c, "");
+        }
+        File.Delete(marker);
+        {
+            var mock = new Mock();
             using (var c = Counter(mock))
             {
-                Check(c.SetEnabled(true), "enable before marker");
+                Check(c.SetEnabled(true), "enable before live exclusion");
                 c.Confirmed();
                 mock.Expect(c, "on");
-                File.WriteAllText(path, "");
+                File.WriteAllText(marker, "");
                 now += 30000;
                 c.Confirmed();
+                mock.Expect(c, "on");
                 c.Pause();
-                Check(c.Excluded && !c.Enabled && c.SetEnabled(false), "marker blocks even an existing opt-in");
+                Check(c.Excluded && !c.Enabled && c.HasChoice, "marker overrides a valid saved choice");
+                Check(c.SetEnabled(false), "legacy exclusion permits revocation");
                 mock.Expect(c, "on");
             }
-            File.Delete(path);
         }
+        File.Delete(marker);
         foreach (var invalid in new[] { "http://usage.invalid/online", "https://usage.invalid/online?q=1" })
         {
             var mock = new Mock();
@@ -180,17 +266,21 @@ internal static class UsageTest
         var transport = new Mock();
         using (var c = Counter(transport))
         {
-            Check(!c.Enabled && !c.SetEnabled(true), "malformed flag must fail closed");
+            Check(!c.Enabled && !c.HasChoice && !c.SetEnabled(true), "malformed flag must fail closed");
             c.Confirmed();
             transport.Expect(c, "");
-            Check(c.SetEnabled(false) && c.SetEnabled(true), "fresh consent after removing bad file");
+            Check(c.SetEnabled(false) && c.HasChoice && c.SetEnabled(true), "fresh choice after explicit repair");
             using (var locked = File.Open(flag, FileMode.Open, FileAccess.Read, FileShare.None))
             {
                 c.Confirmed();
                 transport.Expect(c, "");
-                Check(!c.Enabled, "unreadable file");
+                Check(!c.Enabled && !c.HasChoice && !c.SetEnabled(true), "unreadable file blocks consent");
+                Check(!c.SetEnabled(false), "a locked file must report a failed save");
             }
+            CheckFlag("on");
+            Check(!c.Enabled, "failed opt-out still disables the running instance");
             Check(c.SetEnabled(false), "clean fixture");
+            CheckFlag("off");
         }
     }
 
@@ -245,17 +335,17 @@ internal static class UsageTest
             mock.Expect(c, "on,leave,on,leave");
         }
         c.Dispose();
-        if (mode == "dispose") { CheckFlag(); File.Delete(flag); }
-        Check(!File.Exists(flag), "no file resurrection");
+        CheckFlag(mode == "dispose" ? "on" : "off");
     }
 
     static int Main()
     {
         folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "usage-test-" + Guid.NewGuid().ToString("N"));
-        flag = Path.Combine(folder, "usage-client.txt");
+        flag = Path.Combine(folder, "usage-online.txt");
         try
         {
             Basic();
+            Migration();
             Policies();
             Failure();
             Interrupted("pause");
@@ -267,7 +357,7 @@ internal static class UsageTest
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
         finally
         {
-            foreach (var name in new[] { "usage-client.txt", "usage-excluded.txt", "usage-owner.key" })
+            foreach (var name in new[] { "usage-online.txt", "usage-client.txt", "usage-excluded.txt", "usage-owner.key" })
             {
                 string path = Path.Combine(folder, name);
                 if (File.Exists(path)) File.Delete(path);

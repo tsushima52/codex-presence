@@ -12,11 +12,12 @@ using System.Threading.Tasks;
 
 namespace LocalPresence
 {
-    // Opt-in presence beacon. The only persisted value is "on". No identifiers
+    // The panel stores "on" or "off" after the notice. No identifiers
     // are read from Windows, Discord or Codex, and no activity text is accepted.
     internal sealed class UsageCounter : IDisposable
     {
         const long Interval = 30000;
+        enum Choice { Missing, Empty, Invalid, On, Off }
         readonly string folder, file;
         readonly Uri endpoint, leaveEndpoint;
         readonly HttpMessageHandler transport;
@@ -48,7 +49,9 @@ namespace LocalPresence
                 string path = Path.GetFullPath(folder);
                 if (path.Length <= 3 || path.StartsWith(@"\\", StringComparison.Ordinal)) return;
                 this.folder = path;
-                file = Path.Combine(path, "usage-client.txt");
+                // Public aggregate reporting has a separate decision. Leave
+                // the previous, private counter's preference untouched on rollback.
+                file = Path.Combine(path, "usage-online.txt");
                 if (endpoint == null || !endpoint.IsAbsoluteUri || endpoint.Scheme != Uri.UriSchemeHttps ||
                     endpoint.UserInfo.Length != 0 || endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0)
                     return;
@@ -84,40 +87,67 @@ namespace LocalPresence
                 try
                 {
                     if (folder == null || endpoint == null || leaveEndpoint == null) return true;
-                    return FolderExists(new DirectoryInfo(folder)) &&
-                        (Attributes(Path.Combine(folder, "usage-excluded.txt")).HasValue ||
-                         Attributes(Path.Combine(folder, "usage-owner.key")).HasValue);
+                    if (!FolderExists(new DirectoryInfo(folder))) return false;
+                    if (!Attributes(Path.Combine(folder, "usage-excluded.txt")).HasValue) return false;
+                    // Legacy owner installations received both files. They now use
+                    // the same on/off choice as everyone else. Never read the key.
+                    var owner = Attributes(Path.Combine(folder, "usage-owner.key"));
+                    return !owner.HasValue ||
+                        (owner.Value & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0;
                 }
                 catch (Exception) { return true; }
             }
         }
 
-        bool HasFile()
+        Choice ReadChoice()
         {
+            if (!FolderExists(new DirectoryInfo(folder))) return Choice.Missing;
             var attr = Attributes(file);
-            if (!attr.HasValue) return false;
+            if (!attr.HasValue) return Choice.Missing;
             if ((attr.Value & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
                 throw new IOException();
-            return true;
+            using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read,
+                                               FileShare.Read | FileShare.Delete))
+            {
+                if (stream.Length == 0) return Choice.Empty;
+                if (stream.Length == 2 && stream.ReadByte() == 'o' && stream.ReadByte() == 'n')
+                    return Choice.On;
+                if (stream.Length == 3 && stream.ReadByte() == 'o' &&
+                    stream.ReadByte() == 'f' && stream.ReadByte() == 'f') return Choice.Off;
+                return Choice.Invalid;
+            }
+        }
+
+        internal bool HasChoice
+        {
+            get
+            {
+                try
+                {
+                    var value = ReadChoice();
+                    return value == Choice.On || value == Choice.Off;
+                }
+                catch (Exception) { return false; }
+            }
         }
 
         bool HasConsent()
         {
-            try
-            {
-                if (Excluded || !HasFile()) return false;
-                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    return stream.Length == 2 && stream.ReadByte() == 'o' && stream.ReadByte() == 'n';
-            }
+            try { return !Excluded && ReadChoice() == Choice.On; }
             catch (Exception) { return false; }
         }
 
-        bool OptIn()
+        bool SaveChoice(bool enable)
         {
-            if (Excluded) return false;
-            Directory.CreateDirectory(folder);
-            if (Excluded) return false;
-            if (HasFile()) return HasConsent();
+            if (enable && Excluded) return false;
+            if (!FolderExists(new DirectoryInfo(folder))) Directory.CreateDirectory(folder);
+            var before = ReadChoice();
+            var desired = enable ? Choice.On : Choice.Off;
+            if (before == desired) return !enable || !Excluded;
+            // A malformed preference is never interpreted as permission. A
+            // deliberate opt-out can repair it without first enabling reporting.
+            if (enable && before == Choice.Invalid) return false;
+            var bytes = Encoding.ASCII.GetBytes(enable ? "on" : "off");
             var temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             bool created = false;
             try
@@ -125,14 +155,14 @@ namespace LocalPresence
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     created = true;
-                    stream.WriteByte((byte)'o');
-                    stream.WriteByte((byte)'n');
+                    stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(true);
                 }
-                if (Excluded) return false;
-                File.Move(temp, file);
+                if ((enable && Excluded) || ReadChoice() != before) return false;
+                if (before == Choice.Missing) File.Move(temp, file);
+                else File.Replace(temp, file, null);
                 created = false;
-                return HasConsent();
+                return ReadChoice() == desired && (!enable || !Excluded);
             }
             finally
             {
@@ -163,13 +193,8 @@ namespace LocalPresence
                 }
                 try
                 {
-                    if (!enable)
-                    {
-                        if (FolderExists(new DirectoryInfo(folder)) && HasFile()) File.Delete(file);
-                        return true;
-                    }
-                    if (!OptIn()) return false;
-                    lock (gate) { if (closed) return false; enabled = true; }
+                    if (!SaveChoice(enable)) return false;
+                    lock (gate) { if (closed) return false; enabled = enable; }
                     return true;
                 }
                 catch (Exception) { return false; }
@@ -292,8 +317,8 @@ namespace LocalPresence
                 client.Timeout = TimeSpan.FromSeconds(leave ? 3 : 8);
                 body.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
                 message.Content = body;
-                // The final leave is allowed after opt-out. Exclusion markers
-                // override both kinds of requests, including a queued leave.
+                // The final leave is allowed after opt-out. A legacy exclusion
+                // still overrides both kinds of requests, including a queued leave.
                 if (leave ? Excluded : !HasConsent()) return;
                 if (!leave)
                 {

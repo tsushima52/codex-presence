@@ -22,7 +22,7 @@ namespace LocalPresence
             r["Animation"] = T("Анимация", "Animation");
             r["AnimationTip"] = T("Анимировать значок при включённых действиях Codex.", "Animate the icon when Codex actions are on.");
             r["Placeholder"] = T("Вставь 17–20 цифр из Discord Developer Portal", "Paste 17–20 digits from the Discord Developer Portal");
-            r["LockedTip"] = T("Скрой активность, чтобы изменить ID.", "Hide your activity to edit the ID.");
+            r["LockedTip"] = T("Скрой активность для смены ID", "Hide activity to edit the ID");
             r["Steps"] = T("1. Создай приложение Codex через New Application.\n" +
                 "2. В General Information скопируй Application ID.\n" +
                 "3. В Discord включи «Поделиться моей активностью».\nПароль и токен не нужны.",
@@ -42,9 +42,14 @@ namespace LocalPresence
                 "Once connected, share on startup. Hide from Discord turns this off.");
             r["Updates"] = T("Автообновление", "Auto-update");
             r["JoinCount"] = T("Участвовать в счётчике онлайн", "Join the online count");
-            r["CountTip"] = T("По желанию. При показе в Discord отправляется только временный номер сеанса.",
-                "Optional. Only a temporary session ID is sent while sharing in Discord.");
-            r["OnlineLabel"] = T("Сейчас онлайн", "Online now");
+            r["CountTip"] = T("При показе в Discord раз в 30 секунд отправляется временный ID сеанса. Все видят только сумму. Cloudflare видит IP.",
+                "A temporary session ID is sent every 30 seconds while sharing. Everyone sees only the total. Cloudflare sees your IP.");
+            r["LimitLabel"] = T("Остаток на неделю", "Weekly allowance left");
+            r["CountOn"] = T("Оставить включённым", "Keep on");
+            r["CountOff"] = T("Отключить", "Turn off");
+            r["CountNoticeText"] = T(
+                "Всем видно общее число сеансов. При показе в Discord раз в 30 секунд отправляется временный ID сеанса. Cloudflare видит IP. Участие можно отключить в настройках.",
+                "Everyone can see the total session count. While Discord confirms sharing, the app sends a temporary session ID every 30 seconds. Cloudflare sees your IP. You can also opt out later in Settings.");
             r["UpdatesTip"] = T("Проверять GitHub при запуске и каждые 6 часов. Обновления устанавливаются в трее.",
                 "Check GitHub at startup and every 6 hours. Updates install in the tray.");
             r["CheckUpdates"] = T("Проверить обновления на GitHub", "Check for updates on GitHub");

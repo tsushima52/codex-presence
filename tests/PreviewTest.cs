@@ -19,11 +19,23 @@ namespace LocalPresence
             Display(sample);
         }
 
+        internal void CheckHiddenNotice()
+        {
+            liveStarted = true;
+            for (int i = 0; i < 30; i++) TickNotice();
+            liveStarted = false;
+            if (noticeSeconds != 15 || usage.Enabled) throw new Exception("Hidden notice started participation");
+        }
+
+        internal void AdvanceVisibleSeconds(int seconds)
+        {
+            for (int i = 0; i < seconds; i++) AdvanceNotice();
+        }
+
         internal void SimulateCount(int? value)
         {
             online = value;
             liveOffline = !value.HasValue;
-            onlineAsOf = DateTime.Now;
             RenderOnline();
         }
     }
@@ -70,8 +82,17 @@ internal static class PreviewTest
             Check(settings.Actions == ActivityMode.Classic, "Activity details should be opt-in");
             if (docs || live) Check(settings.SaveActions(ActivityMode.Animated), "Enable preview");
             var view = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
-            Check(view.Part<CheckBox>("UsageOptIn").IsChecked == false &&
-                  view.Part<Button>("LiveBadge").Visibility == Visibility.Collapsed, "Private counter, default off");
+            string choice = Path.Combine(folder, "usage-online.txt");
+            var badge = view.Part<Border>("LiveBadge");
+            Check(!badge.IsHitTestVisible && !badge.Focusable && badge.Visibility == Visibility.Visible,
+                  "Public count must be passive");
+            Check(view.Part<CheckBox>("UsageOptIn").IsChecked == true &&
+                  view.Part<Border>("CountNotice").Visibility == Visibility.Visible, "First-run disclosure");
+            view.CheckHiddenNotice();
+            Check(!File.Exists(choice), "Starting hidden must wait for the notice");
+            view.Part<Button>("SkipCount").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(File.ReadAllText(choice) == "off" && view.Part<CheckBox>("UsageOptIn").IsChecked == false &&
+                  view.Part<Border>("CountNotice").Visibility == Visibility.Collapsed, "Decline from notice");
             var input = view.Part<TextBox>("IdInput");
             var toggle = view.Part<Button>("Power");
             Check(view.Part<StackPanel>("Connection").Visibility == Visibility.Visible &&
@@ -139,7 +160,9 @@ internal static class PreviewTest
             {
                 view.Part<ComboBox>("LanguageBox").SelectedIndex = lang;
                 Check(view.Part<TextBlock>("Status").Text == (lang == 0 ? "Предпросмотр" : "Preview"), "Preview status");
-                Check(view.Part<TextBlock>("Line").Text == snapshot.Line, "Language must not affect published state");
+                Check((string)view.Part<TextBlock>("Line").ToolTip == snapshot.Line, "Language must not affect published state");
+                if (!live) Check(view.Part<TextBlock>("WeekLeft").Text == "100%" &&
+                    ((ScaleTransform)view.Part<Border>("MeterFill").RenderTransform).ScaleX == 1, "Weekly meter");
                 Check(view.Part<TextBlock>("ActionLabel").Text == Activity.Label(snapshot.Info.Action),
                     "Language must not change the activity category");
                 if (docs)
@@ -173,7 +196,12 @@ internal static class PreviewTest
             configured.SimulateSharing(new Snapshot { Started=Format.Now-8469, Info=sample,Line=Format.Line(sample) });
             Check(configured.Part<StackPanel>("Connection").Visibility == Visibility.Collapsed &&
                   configured.Part<TextBlock>("Status").Text == "Sharing", "Saved connection must be compact");
-            Check(Layout(configured).ActualHeight < 405, "Configured activity view became too tall");
+            double activityHeight = Layout(configured).ActualHeight;
+            Check(activityHeight < 465, "Configured activity view became too tall");
+            Check(configured.Part<CheckBox>("UsageOptIn").IsChecked == false &&
+                  configured.Part<Border>("CountNotice").Visibility == Visibility.Collapsed,
+                  "Previous refusal survives a restart and language switch");
+            Check(configured.Part<Border>("Meter").Visibility == Visibility.Collapsed, "Unknown week stays hidden");
             configured.Part<RadioButton>("SettingsTab").IsChecked = true;
             configured.Part<ComboBox>("LanguageBox").SelectedIndex = 0;
             Check(configured.Part<StackPanel>("Connection").Visibility == Visibility.Visible &&
@@ -182,28 +210,44 @@ internal static class PreviewTest
             Check((string)configured.Part<Button>("Power").Content == "Скрыть из Discord" &&
                   (string)configured.Part<CheckBox>("ShowActions").Content == "Действия Codex" &&
                   configured.Part<TextBlock>("BuildLabel").Text == "v" + Upgrade.Current.ToString(3), "Russian controls and version");
-            Check(Layout(configured).ActualHeight < 465, "Settings view became too tall");
+            Check(Math.Abs(Layout(configured).ActualHeight - activityHeight) < 1, "Tabs should keep a stable height");
             Check(!File.Exists(Path.Combine(folder, "settings.txt")), "Preview must not grant sharing");
-            string owner = Path.Combine(folder, OnlineService.OwnerFile);
-            File.WriteAllBytes(owner, new byte[] { 1, 2, 3 });
-            try
-            {
-                var viewer = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
-                Check(!viewer.Part<CheckBox>("UsageOptIn").IsEnabled &&
-                      viewer.Part<CheckBox>("UsageOptIn").Visibility == Visibility.Collapsed &&
-                      viewer.Part<Button>("LiveBadge").Visibility == Visibility.Visible, "Owner never joins");
-                viewer.SimulateCount(0);
-                Check((string)viewer.Part<Button>("LiveBadge").Content == "0 онлайн", "Zero online");
-                viewer.Part<RadioButton>("SettingsTab").IsChecked = true;
-                viewer.SimulateCount(12);
-                viewer.Part<ComboBox>("LanguageBox").SelectedIndex = 1;
-                Check((string)viewer.Part<Button>("LiveBadge").Content == "12 online" &&
-                      viewer.Part<TextBlock>("OnlineValue").Text == "12", "Count survives switch to English");
-                viewer.SimulateCount(null);
-                Check(viewer.Part<TextBlock>("OnlineValue").Text == "—" &&
-                      (string)viewer.Part<Button>("LiveBadge").Content == "Offline", "Offline must not look like zero");
-            }
-            finally { File.Delete(owner); }
+            for (int i = 0; i < 10; i++)
+                configured.Part<RadioButton>(i % 2 == 0 ? "ActivityTab" : "SettingsTab").IsChecked = true;
+            var pill = (TranslateTransform)configured.Part<Border>("TabPill").RenderTransform;
+            Check(pill.X > 0 && configured.Part<StackPanel>("SettingsPage").Visibility == Visibility.Visible,
+                  "Rapid page changes retain the selected segment");
+            var join = configured.Part<CheckBox>("UsageOptIn");
+            join.IsChecked = true;
+            join.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            Check(File.ReadAllText(choice) == "on", "Enable after opting out");
+            var knob = (Border)join.Template.FindName("Knob", join);
+            Check(((TranslateTransform)knob.RenderTransform).X > 0, "Switch thumb follows enabled state");
+            configured.SimulateCount(0);
+            Check(configured.Part<TextBlock>("OnlineValue").Text == "0", "Zero online");
+            configured.SimulateCount(12);
+            configured.Part<ComboBox>("LanguageBox").SelectedIndex = 1;
+            Check(configured.Part<TextBlock>("OnlineValue").Text == "12", "Count survives switch to English");
+            configured.SimulateCount(null);
+            Check(configured.Part<TextBlock>("OnlineValue").Text == "—", "Offline must not look like zero");
+            File.Delete(choice);
+            File.WriteAllText(Path.Combine(folder, "usage-client.txt"), "on");
+            var upgrade = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
+            Check(upgrade.Part<Border>("CountNotice").Visibility == Visibility.Visible && !File.Exists(choice),
+                  "Private 1.3.1 participation cannot silently become public");
+            upgrade.Part<Button>("KeepCount").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(File.ReadAllText(choice) == "on", "Keep on saved from notice");
+            File.Delete(choice);
+            var timed = new LocalPresence.Panel("", false, false, settings, new Startup(folder, "CodexPresence.exe"));
+            timed.AdvanceVisibleSeconds(14);
+            Check(!File.Exists(choice), "Must wait for the full notice interval");
+            timed.AdvanceVisibleSeconds(1);
+            Check(File.ReadAllText(choice) == "on", "Default activates after visible notice");
+            var decline = timed.Part<CheckBox>("UsageOptIn");
+            decline.IsChecked = false;
+            decline.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+            timed.AdvanceVisibleSeconds(30);
+            Check(File.ReadAllText(choice) == "off", "Later ticks must not reset an opt-out");
             Console.WriteLine("Compact tabs, localization and sharing states OK");
             app.Shutdown();
             Console.WriteLine("UI and format OK");
@@ -212,6 +256,8 @@ internal static class PreviewTest
         catch (Exception ex) { Console.WriteLine(ex); return 1; }
         finally
         {
+            File.Delete(Path.Combine(folder, "usage-online.txt"));
+            File.Delete(Path.Combine(folder, "usage-client.txt"));
             string language = Path.Combine(folder, "language.txt");
             if (File.Exists(language)) File.Delete(language);
             string activity = Path.Combine(folder, "activity.txt");

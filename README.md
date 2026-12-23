@@ -20,14 +20,18 @@ Show your model, session timer and remaining weekly allowance. Keep prompts and 
 2. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application named **Codex**. Copy its **Application ID** from **General Information**.
 3. Paste the ID on the **Activity** tab, enable **Share my activity** in Discord and click **Show in Discord**.
 
-### Inside [1.3.1](https://github.com/tsushima52/codex-presence/releases/tag/v1.3.1)
+### Inside [1.3.2](https://github.com/tsushima52/codex-presence/releases/tag/v1.3.2)
+
+The English and Russian interfaces now have smooth tab transitions and animated switches.
 
 | Activity | Settings |
 | :---: | :---: |
-| Preview your Discord card, show or hide it, and toggle **Codex actions** and **Animation**. | Find your saved **Application ID**, start with Codex, resume sharing and manage updates. |
-| ![Activity tab with the live status, animated icon and timer](docs/images/v1.3.0/activity-en.png) | ![Settings with the optional online count turned off](docs/images/settings-en.png) |
+| A separate bar shows how much of your weekly allowance remains. Your Discord card stays the same. | Manage your **Application ID**, startup, updates and participation in the online count. |
+| ![Activity with a Discord preview and weekly allowance bar](docs/images/activity-en.png) | ![Settings with the online count switch](docs/images/settings-en.png) |
 
-The [online count](docs/guide.md#online-count) is optional and off by default.
+The green dot marks the [public online count](docs/guide.md#online-count). Choose **Keep on** or **Turn off** in the first notice. **Participation turns on automatically** after 15 seconds with the notice visible and the window active. You can change this in **Settings**.
+
+While the window is open, the app requests the total every five seconds even if you opt out. These checks send no session ID. Cloudflare sees your IP address.
 
 <p align="center">Find it useful? Give the project a <strong>★ Star</strong> on GitHub.</p>
 <p align="center"><sub>Share　·　<a href="https://t.me/share/url?url=https%3A%2F%2Fgithub.com%2Ftsushima52%2Fcodex-presence&amp;text=Discord%20Rich%20Presence%20for%20OpenAI%20Codex%20on%20Windows.%20Share%20your%20model%2C%20session%20timer%20and%20weekly%20allowance.%20Prompts%20and%20project%20names%20stay%20private.">Telegram</a>　·　<a href="https://x.com/intent/tweet?url=https%3A%2F%2Fgithub.com%2Ftsushima52%2Fcodex-presence&amp;text=Discord%20Rich%20Presence%20for%20OpenAI%20Codex%20on%20Windows.%20Share%20your%20model%2C%20session%20timer%20and%20weekly%20allowance.%20Prompts%20and%20project%20names%20stay%20private.">X</a>　·　<a href="docs/images/share-en.png">Social card</a></sub></p>

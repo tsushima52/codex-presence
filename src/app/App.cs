@@ -16,7 +16,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Codex · Discord Presence")]
 [assembly: AssemblyProduct("Codex Local Presence")]
 [assembly: AssemblyDescription("Local Discord Rich Presence for Codex Desktop")]
-[assembly: AssemblyVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.3.2.0")]
 
 namespace LocalPresence
 {
@@ -71,7 +71,7 @@ namespace LocalPresence
             restoreSharing = restore && Format.ValidId(id);
             Window = new Window {
                 Title = "Codex · Discord Presence", WindowStartupLocation = WindowStartupLocation.CenterScreen,
-                ResizeMode = ResizeMode.CanMinimize, SizeToContent = SizeToContent.Height, Background = Paint("#14151C"),
+                ResizeMode = ResizeMode.CanMinimize, SizeToContent = SizeToContent.Height, Background = Paint("#101219"),
                 MaxHeight = Math.Max(260, SystemParameters.WorkArea.Height - 24),
                 Width = Math.Min(ClientWidth + 16, SystemParameters.WorkArea.Width - 8), Icon = Bitmap("codex.png")
             };
@@ -140,7 +140,7 @@ namespace LocalPresence
             input.Text = id;
             input.TextChanged += delegate { Validate(); };
             input.GotKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#8C9CFF"); };
-            input.LostKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#46495E"); };
+            input.LostKeyboardFocus += delegate { Part<Border>("IdBorder").BorderBrush = Paint("#3F455C"); };
             Part<Button>("Help").Click += delegate { Guide(Part<Border>("Guide").Visibility != Visibility.Visible); };
             Part<Button>("IconHelp").Click += delegate
             {
@@ -162,6 +162,7 @@ namespace LocalPresence
             BindActivity();
             BindUpdates();
             BindOnline();
+            BindMotion();
             var language = Part<ComboBox>("LanguageBox");
             language.SelectedIndex = english ? 1 : 0;
             language.SelectionChanged += delegate
@@ -190,6 +191,7 @@ namespace LocalPresence
             else Status(T("Подключаюсь", "Connecting"), "#AAB3D4");
             Part<TextBlock>("Line").Text = T("Проверяю данные Codex…", "Checking Codex…");
             Part<StackPanel>("ClockPanel").Visibility = Visibility.Collapsed;
+            ShowLimit(null);
         }
 
         void ShowPage(bool preferences)
@@ -201,6 +203,7 @@ namespace LocalPresence
             Part<ScrollViewer>("PageScroll").ScrollToHome();
             RenderActivity();
             UpdateText();
+            SlidePage(preferences);
         }
 
         void ShowConnection()
@@ -308,7 +311,9 @@ namespace LocalPresence
             bool open = state.Started > 0;
             Part<StackPanel>("ClockPanel").Visibility = ShowIf(open);
             Part<TextBlock>("Line").Text = !open ? T("Открой Codex на компьютере", "Open Codex Desktop") :
-                (state.Ready ? state.Line : T("Ожидаю данные о модели", "Waiting for model details"));
+                (state.Ready ? ModelDetails(state) : T("Ожидаю данные о модели", "Waiting for model details"));
+            Part<TextBlock>("Line").ToolTip = state.Ready ? state.Line : null;
+            ShowLimit(state.Ready ? state.Info.Week : null);
             Clock();
             string hint;
             if (!open) hint = T("Активность скрыта", "Activity hidden");
@@ -317,7 +322,7 @@ namespace LocalPresence
             {
                 DateTime t = DateTimeOffset.FromUnixTimeSeconds(state.Info.LimitTime).LocalDateTime;
                 string stamp = t.ToString(t.Date == DateTime.Today ? "HH:mm" : (english ? "MMM d, HH:mm" : "dd.MM HH:mm"), CultureInfo.InvariantCulture);
-                hint = T("Лимит обновлён ", "Limit updated ") + stamp;
+                hint = T("Обновлено в ", "Updated at ") + stamp;
             }
             else hint = T("Жду данные о лимите", "Waiting for limit data");
             Part<TextBlock>("Source").Text = hint;
@@ -343,8 +348,10 @@ namespace LocalPresence
             power.Tag = publish ?
                 "M2,2 L16,16 M4,5 Q2,7 1,9 Q5,16 12,13 M7,4 Q13,2 17,9 L15,12 M7,8 A2.4,2.4 0 0 0 10,11" :
                 "M1,9 Q9,-2 17,9 Q9,20 1,9 Z M6.5,9 A2.5,2.5 0 1 1 11.5,9 A2.5,2.5 0 1 1 6.5,9";
-            power.Background = Paint(publish ? "#2C2E3E" : "#6058DB");
-            Part<Button>("Minimize").Background = Paint(publish ? "#6058DB" : "#2C2E3E");
+            var primary = (Brush)body.Resources["Primary"];
+            var secondary = Paint("#242939");
+            power.Background = publish ? secondary : primary;
+            Part<Button>("Minimize").Background = publish ? primary : secondary;
         }
 
         void Toggle()
