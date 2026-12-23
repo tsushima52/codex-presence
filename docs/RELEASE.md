@@ -1,23 +1,21 @@
-## 1.3.2 · New look and public online count
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tsushima52/codex-presence/0333b1cf30a6a7374e4b7179fdad66f57473e1ed/docs/images/v1.3.2/interface.gif" width="478" alt="Codex Presence 1.3.2 · Activity and Settings · Активность и Настройки">
+</p>
 
-Both languages get smoother tabs and switches. A new bar shows your remaining weekly allowance inside the app. Your Discord card stays the same.
+## English
 
-- The number beside the green dot shows participating Discord sessions. A dash means the total is unavailable.
-- Choose **Keep on** or **Turn off** in the notice. **Participation turns on automatically** after 15 seconds with the window active and the notice visible. Starting in the tray waits until you open the window. Change **Settings → Join the online count** at any time.
-- While the window is open, it checks the total every five seconds even if you opt out. These checks send no session ID. Cloudflare sees your IP address. The private 1.3.1 count stays separate.
+- **Smoother controls.** Switch tabs and toggle animations without the window jumping. A new bar shows your remaining weekly allowance.
+- **Live count.** The number beside the green dot shows participating sessions with a Codex card in Discord. Only the total is public.
 
-[How the count works](https://github.com/tsushima52/codex-presence/blob/v1.3.2/docs/guide.md#online-count) · Update via **Settings → Check now → Install**.
+Participation starts after **15 seconds** with the notice visible in the active window. Choose **Turn off** there or opt out later in **Settings**. While open, the window checks the total every five seconds even if you opt out. These checks send no session ID. Cloudflare sees your IP. [How it works](https://github.com/tsushima52/codex-presence/blob/v1.3.2/docs/guide.md#online-count)
 
-## 1.3.2 · Новый интерфейс и общий счётчик онлайн
+## Русский
 
-В обеих языковых версиях вкладки и переключатели меняются плавно. Новая полоска в приложении показывает остаток недельного лимита. Карточка в Discord осталась прежней.
+- **Плавные переходы.** При смене вкладок окно сохраняет размер, переключатели двигаются плавно. Новая полоска показывает остаток недельного лимита.
+- **Онлайн.** Число у зелёной точки показывает, сколько сеансов с карточкой Codex в Discord участвует в подсчёте. Всем видна только сумма.
 
-- Число рядом с зелёной точкой показывает, сколько сеансов участвует в счётчике. Прочерк означает, что итог недоступен.
-- В уведомлении выбери **«Оставить включённым»** или **«Отключить»**. Если оставить уведомление в активном окне на 15 секунд, **участие включится автоматически**. При первом запуске в трее утилита дождётся открытия окна. Измени выбор в любой момент в **«Настройках» → «Участвовать в счётчике онлайн»**.
-- Пока окно открыто, утилита запрашивает итог раз в пять секунд даже после отказа от участия. Запрос не содержит ID сеанса. Cloudflare видит IP-адрес. Закрытый счётчик версии 1.3.1 остаётся отдельным.
-
-[Как работает счётчик](https://github.com/tsushima52/codex-presence/blob/v1.3.2/docs/guide.ru.md#счётчик-онлайн) · Для обновления выбери **«Настройки» → «Проверить» → «Установить»**.
+Участие включается через **15 секунд** показа уведомления в активном окне. Отказаться можно сразу кнопкой **«Отключить»** или позже в **«Настройках»**. Даже после отказа открытое окно запрашивает итог раз в пять секунд без ID сеанса. Cloudflare видит IP. [Как это работает](https://github.com/tsushima52/codex-presence/blob/v1.3.2/docs/guide.ru.md#счётчик-онлайн)
 
 ---
 
-[**CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.2/CodexPresence.exe) · Windows 10/11 x64 · EN / RU · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.2/SHA256SUMS.txt)
+[**Скачать / Download CodexPresence.exe**](https://github.com/tsushima52/codex-presence/releases/download/v1.3.2/CodexPresence.exe) · Windows 10/11 x64 · [SHA-256](https://github.com/tsushima52/codex-presence/releases/download/v1.3.2/SHA256SUMS.txt)
